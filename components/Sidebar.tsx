@@ -13,6 +13,7 @@ import {
   Settings,
   FileText,
   Mail,
+  Bell,
   Bot,
   CircleDot,
   Radio,
@@ -28,7 +29,7 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname();
-  const { kpiStats } = useAdmin();
+  const { kpiStats, unreadNotificationCount } = useAdmin();
   const { logout } = useAuth();
 
   const navItems = [
@@ -68,6 +69,13 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
       icon: ShoppingBag,
       badge: kpiStats.pendingOrders > 0 ? `${kpiStats.pendingOrders} New` : null,
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    },
+    {
+      name: 'Notifications',
+      href: '/notifications',
+      icon: Bell,
+      badge: unreadNotificationCount > 0 ? `${unreadNotificationCount} New` : null,
+      badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     },
     {
       name: 'Messages',

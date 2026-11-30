@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Menu,
   Bell,
   Search,
   Plus,
   ShoppingBag,
+  Mail,
   PackagePlus,
   ShieldCheck,
   CheckCircle,
@@ -14,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { useAuth } from '@/context/AuthContext';
+import { timeAgo } from '@/lib/timeAgo';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -26,11 +31,12 @@ export default function Header({
   onOpenNewOrder,
   onOpenNewProduct,
 }: HeaderProps) {
-  const { kpiStats, orders } = useAdmin();
+  const { notifications, unreadNotificationCount, markNotificationRead } = useAdmin();
   const { user, logout } = useAuth();
+  const router = useRouter();
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const pendingOrders = orders.filter((o) => o.status === 'Pending Confirmation').slice(0, 4);
+  const latestNotifications = notifications.slice(0, 5);
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 flex items-center justify-between gap-4">
@@ -76,6 +82,9 @@ export default function Header({
           <span className="sm:hidden">+ Product</span>
         </button>
 
+        {/* Dark / Light mode */}
+        <ThemeToggle />
+
         {/* Notification Bell */}
         <div className="relative">
           <button
@@ -84,47 +93,80 @@ export default function Header({
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
-            {kpiStats.pendingOrders > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-cyan-500 text-slate-950 font-bold text-[10px] rounded-full flex items-center justify-center animate-pulse">
-                {kpiStats.pendingOrders}
+            {unreadNotificationCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-cyan-500 text-slate-950 font-bold text-[10px] rounded-full flex items-center justify-center animate-pulse">
+                {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
               </span>
             )}
           </button>
 
           {/* Notifications Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
-                <span className="text-sm font-bold text-white">Incoming Orders</span>
-                <span className="text-[11px] text-cyan-400 font-semibold bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded-full">
-                  {kpiStats.pendingOrders} Pending
-                </span>
-              </div>
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />
+              <div className="absolute right-0 mt-2 w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
+                  <span className="text-sm font-bold text-white">Notifications</span>
+                  <span className="text-[11px] text-cyan-400 font-semibold bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded-full">
+                    {unreadNotificationCount} Unread
+                  </span>
+                </div>
 
-              {pendingOrders.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500">
-                  <CheckCircle className="w-6 h-6 mx-auto mb-2 text-emerald-400/60" />
-                  All orders are processed and up to date!
-                </div>
-              ) : (
-                <div className="space-y-2.5 max-h-64 overflow-y-auto">
-                  {pendingOrders.map((order) => (
-                    <div
-                      key={order.orderNumber}
-                      className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800/70 hover:border-cyan-500/30 transition-all text-xs"
-                    >
-                      <div className="flex items-center justify-between font-semibold text-slate-200">
-                        <span>{order.orderNumber}</span>
-                        <span className="text-emerald-400">৳{order.totalAmount}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                        {order.customer.fullName} • {order.customer.phone}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                {latestNotifications.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-500">
+                    <CheckCircle className="w-6 h-6 mx-auto mb-2 text-emerald-400/60" />
+                    No notifications yet
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {latestNotifications.map((n) => {
+                      const Icon = n.type === 'order' ? ShoppingBag : Mail;
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            markNotificationRead(n.id);
+                            setShowNotifications(false);
+                            router.push(n.href);
+                          }}
+                          className={`w-full text-left p-2.5 rounded-xl border transition-all text-xs flex items-start gap-2.5 cursor-pointer ${
+                            n.isRead
+                              ? 'bg-slate-900/40 border-slate-800/50 opacity-70 hover:opacity-100'
+                              : 'bg-slate-900/80 border-slate-800/70 hover:border-cyan-500/30'
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 mt-0.5 shrink-0 ${
+                              n.type === 'order' ? 'text-cyan-400' : 'text-amber-400'
+                            }`}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2 font-semibold text-slate-200">
+                              <span className="truncate">{n.title}</span>
+                              {n.amount !== undefined && (
+                                <span className="text-emerald-400 shrink-0">৳{n.amount}</span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 truncate">{n.description}</p>
+                            <p className="text-[10px] text-slate-500 mt-0.5">{timeAgo(n.createdAt)}</p>
+                          </div>
+                          {!n.isRead && <span className="w-2 h-2 mt-1 shrink-0 rounded-full bg-cyan-400" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <Link
+                  href="/notifications"
+                  onClick={() => setShowNotifications(false)}
+                  className="mt-3 block text-center text-xs font-semibold text-cyan-400 hover:text-cyan-300 pt-3 border-t border-slate-800/80"
+                >
+                  View all notifications
+                </Link>
+              </div>
+            </>
           )}
         </div>
 

@@ -23,6 +23,19 @@ import {
   SALES_PROGRESS_DATA,
 } from '@/lib/initialData';
 
+// One entry in the notification feed: a new order or a "Get In Touch" message
+export interface AdminNotification {
+  id: string;
+  type: 'order' | 'message';
+  title: string;
+  description: string;
+  detail: string;
+  amount?: number;
+  createdAt: string;
+  href: string;
+  isRead: boolean;
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
@@ -75,6 +88,12 @@ interface AdminContextType {
   updateInquiryStatus: (id: string, status: InquiryStatus) => void;
   deleteInquiry: (id: string) => void;
 
+  // Notifications (new orders + contact messages)
+  notifications: AdminNotification[];
+  unreadNotificationCount: number;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+
   // Analytics
   salesData: typeof SALES_PROGRESS_DATA;
   kpiStats: {
@@ -104,6 +123,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [policies, setPolicies] = useState<PolicyDocument[]>(INITIAL_POLICIES);
   const [inquiries, setInquiries] = useState<Inquiry[]>(INITIAL_INQUIRIES);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Initialize from LocalStorage if available
@@ -128,6 +148,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
       const storedInquiries = localStorage.getItem('tunix_admin_inquiries');
       if (storedInquiries) setInquiries(JSON.parse(storedInquiries));
+
+      const storedRead = localStorage.getItem('tunix_admin_read_notifications');
+      if (storedRead) setReadNotificationIds(JSON.parse(storedRead));
     } catch (e) {
       console.warn('Failed to load cached admin data:', e);
     }
@@ -173,6 +196,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setInquiries(newInquiries);
     try {
       localStorage.setItem('tunix_admin_inquiries', JSON.stringify(newInquiries));
+    } catch (e) {}
+  };
+
+  const saveReadNotificationIds = (ids: string[]) => {
+    setReadNotificationIds(ids);
+    try {
+      localStorage.setItem('tunix_admin_read_notifications', JSON.stringify(ids));
     } catch (e) {}
   };
 
@@ -369,6 +399,50 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     showToast(`Message from ${inq?.name || 'customer'} deleted.`, 'warning');
   };
 
+  // Notification feed, built from orders and contact messages (newest first)
+  const notifications: AdminNotification[] = [
+    ...orders.map((o) => {
+      const id = `order-${o.orderNumber}`;
+      const itemCount = o.items.reduce((sum, i) => sum + i.quantity, 0);
+      return {
+        id,
+        type: 'order' as const,
+        title: `New order #${o.orderNumber}`,
+        description: `${o.customer.fullName} • ${o.customer.phone}`,
+        detail: `${itemCount} item(s): ${o.items.map((i) => i.productName).join(', ')}`,
+        amount: o.totalAmount,
+        createdAt: o.createdAt,
+        href: '/orders',
+        isRead: readNotificationIds.includes(id),
+      };
+    }),
+    ...inquiries.map((i) => {
+      const id = `message-${i.id}`;
+      return {
+        id,
+        type: 'message' as const,
+        title: `New message from ${i.name}`,
+        description: i.email ? `${i.phone} • ${i.email}` : i.phone,
+        detail: i.message,
+        createdAt: i.createdAt,
+        href: '/messages',
+        isRead: readNotificationIds.includes(id),
+      };
+    }),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
+
+  const markNotificationRead = (id: string) => {
+    if (readNotificationIds.includes(id)) return;
+    saveReadNotificationIds([...readNotificationIds, id]);
+  };
+
+  const markAllNotificationsRead = () => {
+    saveReadNotificationIds(notifications.map((n) => n.id));
+    showToast('All notifications marked as read.', 'info');
+  };
+
   // KPI calculations
   const totalRevenue = orders
     .filter((o) => o.status !== 'Cancelled')
@@ -411,6 +485,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         inquiries,
         updateInquiryStatus,
         deleteInquiry,
+        notifications,
+        unreadNotificationCount,
+        markNotificationRead,
+        markAllNotificationsRead,
         salesData: SALES_PROGRESS_DATA,
         kpiStats: {
           totalRevenue,
