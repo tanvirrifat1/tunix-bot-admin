@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { FeatureItem } from '@/lib/types';
 import FeatureModal from '@/components/FeatureModal';
+import DeleteConfirmModal from '@/components/DeleteConfirmModal';
 import {
   Sparkles,
   Plus,
@@ -20,6 +21,7 @@ export default function FeaturesPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [featureToEdit, setFeatureToEdit] = useState<FeatureItem | null>(null);
+  const [featureToDelete, setFeatureToDelete] = useState<FeatureItem | null>(null);
 
   const handleOpenAdd = () => {
     setFeatureToEdit(null);
@@ -31,10 +33,8 @@ export default function FeaturesPage() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string, title: string) => {
-    if (confirm(`Remove landing feature card "${title}"?`)) {
-      deleteFeature(id);
-    }
+  const handleDelete = (id: string) => {
+    setFeatureToDelete(features.find((f) => f.id === id) || null);
   };
 
   return (
@@ -52,7 +52,7 @@ export default function FeaturesPage() {
           </div>
           <h1 className="text-2xl font-black text-white mt-1">Features Section CMS</h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Manage the interactive highlights and selling points shown on Tunix-Bot's homepage
+            Manage the interactive highlights and selling points shown on CoCoBot's homepage
           </p>
         </div>
 
@@ -146,7 +146,7 @@ export default function FeaturesPage() {
                 </button>
 
                 <button
-                  onClick={() => handleDelete(feature.id, feature.title)}
+                  onClick={() => handleDelete(feature.id)}
                   className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                   title="Delete card"
                 >
@@ -165,6 +165,19 @@ export default function FeaturesPage() {
           setFeatureToEdit(null);
         }}
         featureToEdit={featureToEdit}
+      />
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(featureToDelete)}
+        onClose={() => setFeatureToDelete(null)}
+        onConfirm={() => {
+          if (featureToDelete) deleteFeature(featureToDelete.id);
+        }}
+        title="Delete Feature"
+        message="Are you sure you want to remove this feature card from the homepage?"
+        itemName={featureToDelete?.title}
+        itemCategory={featureToDelete?.badge}
+        confirmText="Yes, Delete Feature"
       />
     </div>
   );

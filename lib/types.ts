@@ -96,3 +96,28 @@ export interface SalesPeriodData {
   units: number;
 }
 
+
+export type PolicyType = 'privacy' | 'return' | 'terms';
+
+export interface PolicyDocument {
+  id: PolicyType;
+  title: string;
+  slug: string;
+  summary: string;
+  content: string;
+  isPublished: boolean;
+  lastUpdated: string;
+}
+
+export type InquiryStatus = 'New' | 'Contacted' | 'Resolved';
+
+// Messages sent from the "Get In Touch" form on the customer website
+export interface Inquiry {
+  id: string;
+  name: string;
+  email?: string;
+  phone: string;
+  message: string;
+  status: InquiryStatus;
+  createdAt: string;
+}

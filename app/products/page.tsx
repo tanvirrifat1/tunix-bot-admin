@@ -187,11 +187,11 @@ export default function ProductsPage() {
                   </div>
                   <div className="text-right">
                     <div className="text-lg font-black text-emerald-400 font-mono">
-                      ${product.price}
+                      ৳{product.price}
                     </div>
                     {product.originalPrice && (
                       <div className="text-xs text-slate-500 line-through font-mono">
-                        ${product.originalPrice}
+                        ৳{product.originalPrice}
                       </div>
                     )}
                   </div>

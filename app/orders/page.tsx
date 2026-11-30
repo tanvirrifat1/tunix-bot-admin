@@ -5,6 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import OrderDetailsModal from '@/components/OrderDetailsModal';
 import NewOrderModal from '@/components/NewOrderModal';
+import DeleteConfirmModal from '@/components/DeleteConfirmModal';
 import {
   ShoppingBag,
   Plus,
@@ -16,7 +17,7 @@ import {
   Truck,
   CheckCircle2,
   Clock,
-  DollarSign,
+  Banknote,
   AlertCircle,
   ExternalLink,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isNewOrderOpen, setIsNewOrderOpen] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
 
   const filterTabs: Array<{ label: string; value: string; count: number }> = [
     { label: 'All Orders', value: 'All', count: orders.length },
@@ -71,9 +73,7 @@ export default function OrdersPage() {
   });
 
   const handleDelete = (orderNumber: string) => {
-    if (confirm(`Remove order #${orderNumber} from records?`)) {
-      deleteOrder(orderNumber);
-    }
+    setOrderToDelete(orders.find((o) => o.orderNumber === orderNumber) || null);
   };
 
   return (
@@ -222,10 +222,10 @@ export default function OrdersPage() {
                       {/* Total Amount */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="font-mono font-bold text-emerald-400 text-sm">
-                          ${order.totalAmount}
+                          ৳{order.totalAmount}
                         </span>
                         <div className="text-[10px] text-slate-500">
-                          {order.shippingFee === 0 ? 'Free Shipping' : `+$${order.shippingFee} ship`}
+                          {order.shippingFee === 0 ? 'Free Shipping' : `+৳${order.shippingFee} ship`}
                         </div>
                       </td>
 
@@ -326,6 +326,21 @@ export default function OrdersPage() {
       <NewOrderModal
         isOpen={isNewOrderOpen}
         onClose={() => setIsNewOrderOpen(false)}
+      />
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(orderToDelete)}
+        onClose={() => setOrderToDelete(null)}
+        onConfirm={() => {
+          if (orderToDelete) deleteOrder(orderToDelete.orderNumber);
+        }}
+        title="Delete Order"
+        message="Are you sure you want to remove this order from your records?"
+        itemName={orderToDelete ? `#${orderToDelete.orderNumber}` : undefined}
+        itemImage={orderToDelete?.items[0]?.productImage}
+        itemCategory={orderToDelete?.customer.fullName}
+        itemPrice={orderToDelete?.totalAmount}
+        confirmText="Yes, Delete Order"
       />
     </div>
   );

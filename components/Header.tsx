@@ -115,7 +115,7 @@ export default function Header({
                     >
                       <div className="flex items-center justify-between font-semibold text-slate-200">
                         <span>{order.orderNumber}</span>
-                        <span className="text-emerald-400">${order.totalAmount}</span>
+                        <span className="text-emerald-400">৳{order.totalAmount}</span>
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5 truncate">
                         {order.customer.fullName} • {order.customer.phone}

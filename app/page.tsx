@@ -8,7 +8,7 @@ import OrderDetailsModal from '@/components/OrderDetailsModal';
 import ProductModal from '@/components/ProductModal';
 import { Product, Order } from '@/lib/types';
 import {
-  DollarSign,
+  Banknote,
   ShoppingBag,
   Package,
   Layers,
@@ -56,7 +56,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
-            Tunix-Bot Mission Control
+            CoCoBot Mission Control
           </h1>
           <p className="text-sm text-slate-400 mt-0.5">
             Real-time management for robot models, customer dispatches, landing page CMS, and sales metrics.
@@ -84,11 +84,11 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400">Total Store Revenue</span>
             <span className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              <DollarSign className="w-4 h-4" />
+              <Banknote className="w-4 h-4" />
             </span>
           </div>
           <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
-            ${kpiStats.totalRevenue.toLocaleString()}
+            ৳{kpiStats.totalRevenue.toLocaleString()}
           </p>
           <div className="mt-2.5 flex items-center gap-1.5 text-xs text-emerald-400 font-semibold">
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -255,7 +255,7 @@ export default function DashboardPage() {
                         {order.items.map((i) => i.productName).join(', ')}
                       </td>
                       <td className="py-3 font-mono font-bold text-emerald-400">
-                        ${order.totalAmount}
+                        ৳{order.totalAmount}
                       </td>
                       <td className="py-3">{statusBadge}</td>
                       <td className="py-3 text-right">
@@ -307,7 +307,7 @@ export default function DashboardPage() {
                     <div>
                       <p className="font-bold text-white truncate max-w-[130px]">{product.name}</p>
                       <p className="text-[11px] text-emerald-400 font-mono font-semibold">
-                        ${product.price}
+                        ৳{product.price}
                       </p>
                     </div>
                   </div>

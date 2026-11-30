@@ -327,7 +327,7 @@ export const INITIAL_FEATURES: FeatureItem[] = [
     id: 'feat-1',
     icon: '😊',
     title: 'Emotional Expressions',
-    description: 'Tunix-Bot displays 100+ animated facial emotions and reactions to help you feel understood and connected during your work sessions.',
+    description: 'CoCoBot displays 100+ animated facial emotions and reactions to help you feel understood and connected during your work sessions.',
     badge: 'Signature',
     glowColor: 'from-amber-500/20 to-orange-500/20',
     isActive: true,
@@ -372,7 +372,7 @@ export const INITIAL_FEATURES: FeatureItem[] = [
     id: 'feat-6',
     icon: '🛡️',
     title: 'Privacy Protected',
-    description: 'Your privacy is 100% sacred. Tunix-Bot operates on local edge firmware and never listens, records, or collects your personal data.',
+    description: 'Your privacy is 100% sacred. CoCoBot operates on local edge firmware and never listens, records, or collects your personal data.',
     badge: 'Zero Telemetry',
     glowColor: 'from-cyan-500/20 to-blue-500/20',
     isActive: true,
@@ -424,7 +424,7 @@ export const INITIAL_ORDERS: Order[] = [
     shippingFee: 0,
     totalAmount: 189,
     paymentMethod: 'Cash on Delivery',
-    whatsappQueryUrl: 'https://wa.me/8801633912193?text=Hello%20Tunix-Bot%20Admin!%20Regarding%20order%20RBT-2026-FF6W4154'
+    whatsappQueryUrl: 'https://wa.me/8801633912193?text=Hello%20CoCoBot%20Admin!%20Regarding%20order%20RBT-2026-FF6W4154'
   },
   {
     orderNumber: 'RBT-2026-7Y7K1504',

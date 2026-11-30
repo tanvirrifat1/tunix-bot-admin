@@ -24,7 +24,7 @@ export default function ProductModal({
     slug: '',
     tagline: '',
     price: 149,
-    originalPrice: 189,
+    originalPrice: undefined,
     category: 'AI Companion',
     inStock: true,
     stockCount: 15,
@@ -97,7 +97,7 @@ export default function ProductModal({
         slug: '',
         tagline: '',
         price: 149,
-        originalPrice: 179,
+        originalPrice: undefined,
         category: categories[0]?.name || 'AI Companion',
         inStock: true,
         stockCount: 20,
@@ -206,34 +206,18 @@ export default function ProductModal({
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-5 space-y-6 pr-2">
           {/* Basic Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Product Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => handleNameChange(e.target.value)}
-                placeholder="e.g. Vector X2 Cyber Scout"
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Slug (URL Identifier)
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.slug}
-                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                placeholder="vector-x2-cyber-scout"
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 font-mono focus:outline-none focus:border-cyan-500"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              Product Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder="e.g. Vector X2 Cyber Scout"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+            />
           </div>
 
           <div>
@@ -305,7 +289,7 @@ export default function ProductModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80">
             <div>
               <label className="block text-xs font-semibold text-emerald-400 mb-1.5">
-                Selling Price ($ USD) *
+                Selling Price (৳ BDT) *
               </label>
               <input
                 type="number"
@@ -319,7 +303,7 @@ export default function ProductModal({
 
             <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1.5">
-                Original / Regular Price ($ USD)
+                Original / Regular Price (৳ BDT) <span className="text-slate-500 font-normal">(Optional)</span>
               </label>
               <input
                 type="number"
@@ -331,7 +315,7 @@ export default function ProductModal({
                     originalPrice: e.target.value ? parseFloat(e.target.value) : undefined,
                   })
                 }
-                placeholder="Strike-through price"
+                placeholder="Leave empty if there is no discount"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base text-slate-400 focus:outline-none focus:border-slate-600 font-mono"
               />
             </div>

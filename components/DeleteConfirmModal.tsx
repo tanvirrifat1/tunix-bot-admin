@@ -15,6 +15,7 @@ interface DeleteConfirmModalProps {
   itemPrice?: number;
   confirmText?: string;
   cancelText?: string;
+  warningText?: string;
 }
 
 export default function DeleteConfirmModal({
@@ -29,6 +30,7 @@ export default function DeleteConfirmModal({
   itemPrice,
   confirmText = 'Yes, Delete Robot',
   cancelText = 'Cancel',
+  warningText = 'This action cannot be undone. It will be permanently removed from your records.',
 }: DeleteConfirmModalProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -105,7 +107,7 @@ export default function DeleteConfirmModal({
                   <span className="text-cyan-400 font-mono">{itemCategory}</span>
                 )}
                 {itemPrice !== undefined && (
-                  <span className="text-emerald-400 font-bold font-mono">${itemPrice}</span>
+                  <span className="text-emerald-400 font-bold font-mono">৳{itemPrice}</span>
                 )}
               </div>
             </div>
@@ -115,7 +117,7 @@ export default function DeleteConfirmModal({
         {/* Security / Irreversible Warning Note */}
         <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-800/30 text-rose-300/90 text-[11px] flex items-center gap-2 mb-6">
           <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-          <span>This will permanently purge this item from memory and catalog records.</span>
+          <span>{warningText}</span>
         </div>
 
         {/* Action Buttons */}
@@ -144,3 +146,4 @@ export default function DeleteConfirmModal({
     </div>
   );
 }
+

@@ -5,8 +5,8 @@ import { AdminProvider } from "@/context/AdminContext";
 import AdminShell from "@/components/AdminShell";
 
 export const metadata: Metadata = {
-  title: "Tunix-Bot | Mission Control & Admin Dashboard",
-  description: "Advanced management dashboard for Tunix-Bot AI companion e-commerce store",
+  title: "CoCoBot | Mission Control & Admin Dashboard",
+  description: "Advanced management dashboard for CoCoBot AI companion e-commerce store",
 };
 
 export default function RootLayout({

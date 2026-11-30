@@ -191,12 +191,12 @@ export default function OrderDetailsModal({
                     <div>
                       <p className="text-xs font-bold text-white">{item.productName}</p>
                       <p className="text-[11px] text-slate-400 font-mono">
-                        ${item.unitPrice} × {item.quantity} units
+                        ৳{item.unitPrice} × {item.quantity} units
                       </p>
                     </div>
                   </div>
                   <span className="text-sm font-bold text-emerald-400 font-mono">
-                    ${item.subtotal}
+                    ৳{item.subtotal}
                   </span>
                 </div>
               ))}
@@ -207,12 +207,12 @@ export default function OrderDetailsModal({
           <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2 text-xs">
             <div className="flex justify-between text-slate-400">
               <span>Subtotal:</span>
-              <span className="text-slate-200 font-mono font-medium">${order.subtotal}</span>
+              <span className="text-slate-200 font-mono font-medium">৳{order.subtotal}</span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Shipping Fee:</span>
               <span className="text-slate-200 font-mono font-medium">
-                {order.shippingFee === 0 ? 'FREE' : `$${order.shippingFee}`}
+                {order.shippingFee === 0 ? 'FREE' : `৳${order.shippingFee}`}
               </span>
             </div>
             <div className="flex justify-between text-slate-400">
@@ -222,7 +222,7 @@ export default function OrderDetailsModal({
             <div className="border-t border-slate-800 pt-2 flex justify-between items-center text-sm font-bold">
               <span className="text-white">Total Amount:</span>
               <span className="text-lg font-black text-emerald-400 font-mono">
-                ${order.totalAmount}
+                ৳{order.totalAmount}
               </span>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function OrderDetailsModal({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
           <div className="flex items-center gap-2">
             <a
-              href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer.fullName)}!%20This%20is%20Tunix-Bot%20Store%20admin%20regarding%20your%20order%20%23${order.orderNumber}.`}
+              href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer.fullName)}!%20This%20is%20CoCoBot%20Store%20admin%20regarding%20your%20order%20%23${order.orderNumber}.`}
               target="_blank"
               rel="noopener noreferrer"
               className="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"

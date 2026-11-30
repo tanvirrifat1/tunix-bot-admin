@@ -19,10 +19,7 @@ export default function CategoryModal({
   const { addCategory, updateCategory } = useAdmin();
 
   const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('Bot');
-  const [isFeatured, setIsFeatured] = useState(true);
 
   const availableIcons = [
     { label: 'Bot', icon: Bot },
@@ -38,47 +35,35 @@ export default function CategoryModal({
   useEffect(() => {
     if (categoryToEdit) {
       setName(categoryToEdit.name);
-      setSlug(categoryToEdit.slug);
-      setDescription(categoryToEdit.description);
       setIcon(categoryToEdit.icon);
-      setIsFeatured(categoryToEdit.isFeatured);
     } else {
       setName('');
-      setSlug('');
-      setDescription('');
       setIcon('Bot');
-      setIsFeatured(true);
     }
   }, [categoryToEdit, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleNameChange = (val: string) => {
-    setName(val);
-    if (!categoryToEdit) {
-      setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''));
-    }
-  };
+  // URL slug is generated automatically from the title
+  const toSlug = (val: string) => val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     if (categoryToEdit) {
+      // Keep the existing slug so links to this category don't break
       updateCategory(categoryToEdit.id, {
         name,
-        slug,
-        description,
         icon,
-        isFeatured,
       });
     } else {
       addCategory({
         name,
-        slug,
-        description,
+        slug: toSlug(name),
+        description: '',
         icon,
-        isFeatured,
+        isFeatured: true,
       });
     }
     onClose();
@@ -116,23 +101,9 @@ export default function CategoryModal({
               type="text"
               required
               value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
+              onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Surveillance & Scout"
               className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Slug (URL Identifier)
-            </label>
-            <input
-              type="text"
-              required
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="surveillance-scout"
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 font-mono focus:outline-none focus:border-cyan-500"
             />
           </div>
 
@@ -161,32 +132,6 @@ export default function CategoryModal({
                 );
               })}
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Category Description
-            </label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description of robots in this collection..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-            <input
-              type="checkbox"
-              id="isFeatured"
-              checked={isFeatured}
-              onChange={(e) => setIsFeatured(e.target.checked)}
-              className="w-4 h-4 rounded text-cyan-500 bg-slate-800 border-slate-700 focus:ring-0"
-            />
-            <label htmlFor="isFeatured" className="text-xs font-medium text-slate-200 cursor-pointer">
-              Show on Homepage & Navigation Bar as Featured
-            </label>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { Category } from '@/lib/types';
 import CategoryModal from '@/components/CategoryModal';
+import DeleteConfirmModal from '@/components/DeleteConfirmModal';
 import {
   Layers,
   Plus,
@@ -25,6 +26,7 @@ export default function CategoriesPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
 
   const iconMap: Record<string, any> = {
     Bot,
@@ -47,24 +49,13 @@ export default function CategoriesPage() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string, name: string) => {
-    const attachedCount = products.filter(
-      (p) => p.category.toLowerCase() === name.toLowerCase()
-    ).length;
-
-    if (attachedCount > 0) {
-      if (
-        !confirm(
-          `Category "${name}" currently has ${attachedCount} robot product(s) linked to it. Are you sure you want to delete this category?`
-        )
-      ) {
-        return;
-      }
-    } else {
-      if (!confirm(`Delete category "${name}"?`)) return;
-    }
-    deleteCategory(id);
+  const handleDelete = (id: string) => {
+    setCategoryToDelete(categories.find((c) => c.id === id) || null);
   };
+
+  const linkedProductCount = categoryToDelete
+    ? products.filter((p) => p.category.toLowerCase() === categoryToDelete.name.toLowerCase()).length
+    : 0;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -114,11 +105,6 @@ export default function CategoriesPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    {category.isFeatured && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        Featured
-                      </span>
-                    )}
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
                       <Package className="w-3 h-3 text-cyan-400" />
                       {liveProductCount} Robots
@@ -129,10 +115,6 @@ export default function CategoriesPage() {
                 <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
                   {category.name}
                 </h3>
-                <p className="text-[11px] font-mono text-cyan-400/80 mt-0.5">/{category.slug}</p>
-                <p className="text-xs text-slate-400 mt-2.5 line-clamp-3">
-                  {category.description || 'No description provided.'}
-                </p>
               </div>
 
               {/* Actions Footer */}
@@ -151,7 +133,7 @@ export default function CategoriesPage() {
                   </button>
 
                   <button
-                    onClick={() => handleDelete(category.id, category.name)}
+                    onClick={() => handleDelete(category.id)}
                     className="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-colors cursor-pointer"
                     title="Delete category"
                   >
@@ -171,6 +153,23 @@ export default function CategoriesPage() {
           setCategoryToEdit(null);
         }}
         categoryToEdit={categoryToEdit}
+      />
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(categoryToDelete)}
+        onClose={() => setCategoryToDelete(null)}
+        onConfirm={() => {
+          if (categoryToDelete) deleteCategory(categoryToDelete.id);
+        }}
+        title="Delete Category"
+        message={
+          linkedProductCount > 0
+            ? `This category has ${linkedProductCount} product(s) linked to it. Are you sure you want to delete it?`
+            : 'Are you sure you want to delete this category?'
+        }
+        itemName={categoryToDelete?.name}
+        itemCategory={`${linkedProductCount} product(s) linked`}
+        confirmText="Yes, Delete Category"
       />
     </div>
   );

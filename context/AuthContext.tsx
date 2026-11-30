@@ -51,29 +51,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Accepted usernames/emails and passwords
     const validUsers = [
       'admin',
-      'admin@tunix.bot',
+      'admin@cocobot.bot',
       'admin@gmail.com',
       'rifat',
       'rifatkhan',
-      'tunix',
+      'cocobot',
     ];
     const validPasswords = [
       'admin',
       'admin123',
-      'tunix2026',
+      'cocobot2026',
       '123456',
-      'tunixbot',
-      'tunix',
+      'cocobot',
     ];
 
     if (
-      (validUsers.includes(cleanUser) || cleanUser.endsWith('@tunix.bot')) &&
+      (validUsers.includes(cleanUser) || cleanUser.endsWith('@cocobot.bot')) &&
       validPasswords.includes(cleanPass)
     ) {
       const adminData: AdminUser = {
         id: 'admin-primary',
         name: 'Rifat Khan',
-        email: cleanUser.includes('@') ? cleanUser : `${cleanUser}@tunix.bot`,
+        email: cleanUser.includes('@') ? cleanUser : `${cleanUser}@cocobot.bot`,
         role: 'Super Administrator',
         avatarLetter: 'RK',
       };
@@ -89,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return {
       success: false,
-      error: 'Invalid access credentials. Use admin@tunix.bot / admin123',
+      error: 'Invalid access credentials. Use admin@cocobot.bot / admin123',
     };
   };
 

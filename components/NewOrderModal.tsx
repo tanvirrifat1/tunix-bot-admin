@@ -34,7 +34,7 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
   // Selected items state
   const [selectedItems, setSelectedItems] = useState<OrderItem[]>([]);
   const [productToAddId, setProductToAddId] = useState(products[0]?.id || '');
-  const [shippingFee, setShippingFee] = useState<number>(15);
+  const [shippingFee, setShippingFee] = useState<number>(60);
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash on Delivery');
 
   if (!isOpen) return null;
@@ -243,7 +243,7 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — ${p.price} ({p.inStock ? `${p.stockCount} in stock` : 'Out of stock'})
+                    {p.name} — ৳{p.price} ({p.inStock ? `${p.stockCount} in stock` : 'Out of stock'})
                   </option>
                 ))}
               </select>
@@ -278,7 +278,7 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
                       <div>
                         <p className="text-xs font-bold text-white">{item.productName}</p>
                         <p className="text-[11px] text-slate-400 font-mono">
-                          ${item.unitPrice} each
+                          ৳{item.unitPrice} each
                         </p>
                       </div>
                     </div>
@@ -306,7 +306,7 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
                       </div>
 
                       <span className="text-xs font-bold font-mono text-emerald-400 w-16 text-right">
-                        ${item.subtotal}
+                        ৳{item.subtotal}
                       </span>
 
                       <button
@@ -334,9 +334,9 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
                 onChange={(e) => setShippingFee(Number(e.target.value))}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
               >
-                <option value={0}>Free Delivery ($0)</option>
-                <option value={15}>Standard Inside Dhaka ($15)</option>
-                <option value={20}>Express / Outside Dhaka ($20)</option>
+                <option value={0}>Free Delivery (৳0)</option>
+                <option value={60}>Standard Inside Dhaka (৳60)</option>
+                <option value={120}>Express / Outside Dhaka (৳120)</option>
               </select>
             </div>
 
@@ -356,11 +356,11 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
             </div>
 
             <div className="sm:col-span-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-              <span className="text-slate-400">Order Subtotal: ${subtotal}</span>
-              <span className="text-slate-400">Shipping: ${shippingFee}</span>
+              <span className="text-slate-400">Order Subtotal: ৳{subtotal}</span>
+              <span className="text-slate-400">Shipping: ৳{shippingFee}</span>
               <span className="text-sm font-bold text-white">
                 Grand Total:{' '}
-                <span className="text-emerald-400 font-mono text-base">${totalAmount}</span>
+                <span className="text-emerald-400 font-mono text-base">৳{totalAmount}</span>
               </span>
             </div>
           </div>

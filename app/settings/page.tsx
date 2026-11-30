@@ -8,22 +8,23 @@ import {
   Database,
   Globe,
   MessageCircle,
-  DollarSign,
+  Banknote,
   ShieldCheck,
   CheckCircle2,
   RefreshCw,
   Save,
+  Lock,
 } from 'lucide-react';
 
 export default function SettingsPage() {
   const { showToast } = useAdmin();
 
-  const [storeName, setStoreName] = useState('Tunix-Bot Official');
-  const [currency, setCurrency] = useState('USD ($)');
+  const [storeName, setStoreName] = useState('CoCoBot Official');
+  const [currency, setCurrency] = useState('BDT (৳)');
   const [supportPhone, setSupportPhone] = useState('+8801904482088');
-  const [adminEmail, setAdminEmail] = useState('rifatmiah373@gmail.com');
-  const [insideDhakaFee, setInsideDhakaFee] = useState(15);
-  const [outsideDhakaFee, setOutsideDhakaFee] = useState(20);
+  const adminEmail = 'rifatmiah373@gmail.com';
+  const [insideDhakaFee, setInsideDhakaFee] = useState(60);
+  const [outsideDhakaFee, setOutsideDhakaFee] = useState(120);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +77,7 @@ export default function SettingsPage() {
               Cluster0
             </span>
           </div>
-          <p className="text-sm font-bold text-white font-mono">Tunix-bot DB</p>
+          <p className="text-sm font-bold text-white font-mono">CoCoBot DB</p>
           <p className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Mongoose 8.23 Connected
           </p>
@@ -122,9 +123,7 @@ export default function SettingsPage() {
               onChange={(e) => setCurrency(e.target.value)}
               className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
             >
-              <option value="USD ($)">USD ($)</option>
               <option value="BDT (৳)">BDT (৳)</option>
-              <option value="EUR (€)">EUR (€)</option>
             </select>
           </div>
 
@@ -141,26 +140,29 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-1.5">
               Super Admin Email
+              <span className="flex items-center gap-1 text-[10px] font-normal text-slate-500">
+                <Lock className="w-3 h-3" /> Read only
+              </span>
             </label>
             <input
               type="email"
               value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+              readOnly
+              className="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-400 cursor-not-allowed focus:outline-none"
             />
           </div>
         </div>
 
         <h3 className="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800/80 pb-3 pt-4 flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-emerald-400" /> Shipping & Delivery Tariffs
+          <Banknote className="w-4 h-4 text-emerald-400" /> Shipping & Delivery Tariffs
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Inside Dhaka Delivery ($ USD)
+              Inside Dhaka Delivery (৳ BDT)
             </label>
             <input
               type="number"
@@ -172,7 +174,7 @@ export default function SettingsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Outside Dhaka / Express Delivery ($ USD)
+              Outside Dhaka / Express Delivery (৳ BDT)
             </label>
             <input
               type="number"

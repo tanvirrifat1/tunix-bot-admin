@@ -5,7 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import SalesCharts from '@/components/SalesCharts';
 import {
   TrendingUp,
-  DollarSign,
+  Banknote,
   Calendar,
   Layers,
   ShoppingBag,
@@ -112,11 +112,11 @@ export default function AnalyticsPage() {
                   <tr key={idx} className="hover:bg-slate-900/40 transition-colors">
                     <td className="py-3 px-4 font-bold text-white font-mono">{row.label}</td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-400 text-sm">
-                      ${row.revenue.toLocaleString()}
+                      ৳{row.revenue.toLocaleString()}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-300">{row.orders} orders</td>
                     <td className="py-3 px-4 font-mono text-slate-300">{row.units} units</td>
-                    <td className="py-3 px-4 font-mono text-cyan-400">${avgBasket}</td>
+                    <td className="py-3 px-4 font-mono text-cyan-400">৳{avgBasket}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-2">
                         <div className="w-20 bg-slate-800 rounded-full h-1.5 overflow-hidden">
@@ -159,7 +159,7 @@ export default function AnalyticsPage() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-200">{cat.name}</span>
                     <span className="font-mono text-emerald-400 font-bold">
-                      ${cat.revenue.toLocaleString()} ({percent}%)
+                      ৳{cat.revenue.toLocaleString()} ({percent}%)
                     </span>
                   </div>
                   <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
@@ -208,13 +208,13 @@ export default function AnalyticsPage() {
                   />
                   <div>
                     <p className="font-bold text-white">{p.name}</p>
-                    <p className="text-[11px] text-slate-400 font-mono">${p.price} retail</p>
+                    <p className="text-[11px] text-slate-400 font-mono">৳{p.price} retail</p>
                   </div>
                 </div>
 
                 <div className="text-right">
                   <span className="font-mono font-bold text-emerald-400">
-                    ${(p.price * (p.reviewCount || 10)).toLocaleString()}
+                    ৳{(p.price * (p.reviewCount || 10)).toLocaleString()}
                   </span>
                   <p className="text-[10px] text-slate-500 font-mono">
                     {p.reviewCount || 10} units sold

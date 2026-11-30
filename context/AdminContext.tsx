@@ -8,7 +8,13 @@ import {
   Order,
   OrderStatus,
   PaymentStatus,
+  PolicyDocument,
+  PolicyType,
+  Inquiry,
+  InquiryStatus,
 } from '@/lib/types';
+import { INITIAL_INQUIRIES } from '@/lib/initialInquiries';
+import { INITIAL_POLICIES } from '@/lib/initialPolicies';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
@@ -58,6 +64,17 @@ interface AdminContextType {
   updatePaymentStatus: (orderNumber: string, paymentStatus: PaymentStatus) => void;
   deleteOrder: (orderNumber: string) => void;
 
+  // Policies
+  policies: PolicyDocument[];
+  updatePolicy: (id: PolicyType, updated: Partial<Omit<PolicyDocument, 'id'>>) => void;
+  togglePolicyPublished: (id: PolicyType) => void;
+  resetPolicy: (id: PolicyType) => void;
+
+  // Contact messages (Get In Touch)
+  inquiries: Inquiry[];
+  updateInquiryStatus: (id: string, status: InquiryStatus) => void;
+  deleteInquiry: (id: string) => void;
+
   // Analytics
   salesData: typeof SALES_PROGRESS_DATA;
   kpiStats: {
@@ -69,6 +86,7 @@ interface AdminContextType {
     outOfStockCount: number;
     totalCategories: number;
     activeFeatures: number;
+    newInquiries: number;
   };
 
   // Toast
@@ -84,6 +102,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [features, setFeatures] = useState<FeatureItem[]>(INITIAL_FEATURES);
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [policies, setPolicies] = useState<PolicyDocument[]>(INITIAL_POLICIES);
+  const [inquiries, setInquiries] = useState<Inquiry[]>(INITIAL_INQUIRIES);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Initialize from LocalStorage if available
@@ -102,6 +122,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
       const storedOrders = localStorage.getItem('tunix_admin_orders');
       if (storedOrders) setOrders(JSON.parse(storedOrders));
+
+      const storedPolicies = localStorage.getItem('tunix_admin_policies');
+      if (storedPolicies) setPolicies(JSON.parse(storedPolicies));
+
+      const storedInquiries = localStorage.getItem('tunix_admin_inquiries');
+      if (storedInquiries) setInquiries(JSON.parse(storedInquiries));
     } catch (e) {
       console.warn('Failed to load cached admin data:', e);
     }
@@ -133,6 +159,20 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setOrders(newOrders);
     try {
       localStorage.setItem('tunix_admin_orders', JSON.stringify(newOrders));
+    } catch (e) {}
+  };
+
+  const savePolicies = (newPolicies: PolicyDocument[]) => {
+    setPolicies(newPolicies);
+    try {
+      localStorage.setItem('tunix_admin_policies', JSON.stringify(newPolicies));
+    } catch (e) {}
+  };
+
+  const saveInquiries = (newInquiries: Inquiry[]) => {
+    setInquiries(newInquiries);
+    try {
+      localStorage.setItem('tunix_admin_inquiries', JSON.stringify(newInquiries));
     } catch (e) {}
   };
 
@@ -261,7 +301,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       shippingFee: orderData.shippingFee,
       totalAmount: orderData.totalAmount,
       paymentMethod: orderData.paymentMethod,
-      whatsappQueryUrl: `https://wa.me/${orderData.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(orderData.customer.fullName)}!%20Your%20Tunix-Bot%20order%20%23${orderNumber}%20is%20received.`,
+      whatsappQueryUrl: `https://wa.me/${orderData.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(orderData.customer.fullName)}!%20Your%20CoCoBot%20order%20%23${orderNumber}%20is%20received.`,
     };
 
     const updated = [newOrder, ...orders];
@@ -288,6 +328,47 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     showToast(`Order #${orderNumber} removed.`, 'warning');
   };
 
+  // Policy operations
+  const updatePolicy = (id: PolicyType, updated: Partial<Omit<PolicyDocument, 'id'>>) => {
+    const updatedList = policies.map((p) =>
+      p.id === id ? { ...p, ...updated, lastUpdated: new Date().toISOString() } : p
+    );
+    savePolicies(updatedList);
+    const p = policies.find((x) => x.id === id);
+    showToast(`${p?.title || 'Policy'} saved successfully!`, 'success');
+  };
+
+  const togglePolicyPublished = (id: PolicyType) => {
+    const p = policies.find((x) => x.id === id);
+    if (!p) return;
+    const updatedList = policies.map((x) => (x.id === id ? { ...x, isPublished: !x.isPublished } : x));
+    savePolicies(updatedList);
+    showToast(`${p.title} is now ${p.isPublished ? 'hidden' : 'published'}.`, 'info');
+  };
+
+  const resetPolicy = (id: PolicyType) => {
+    const original = INITIAL_POLICIES.find((x) => x.id === id);
+    if (!original) return;
+    const updatedList = policies.map((x) =>
+      x.id === id ? { ...original, lastUpdated: new Date().toISOString() } : x
+    );
+    savePolicies(updatedList);
+    showToast(`${original.title} restored to default template.`, 'warning');
+  };
+
+  // Contact message operations
+  const updateInquiryStatus = (id: string, status: InquiryStatus) => {
+    const inq = inquiries.find((x) => x.id === id);
+    saveInquiries(inquiries.map((x) => (x.id === id ? { ...x, status } : x)));
+    showToast(`Message from ${inq?.name || 'customer'} marked as "${status}".`, 'info');
+  };
+
+  const deleteInquiry = (id: string) => {
+    const inq = inquiries.find((x) => x.id === id);
+    saveInquiries(inquiries.filter((x) => x.id !== id));
+    showToast(`Message from ${inq?.name || 'customer'} deleted.`, 'warning');
+  };
+
   // KPI calculations
   const totalRevenue = orders
     .filter((o) => o.status !== 'Cancelled')
@@ -299,6 +380,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const outOfStockCount = products.filter((p) => !p.inStock || p.stockCount === 0).length;
   const totalCategories = categories.length;
   const activeFeatures = features.filter((f) => f.isActive).length;
+  const newInquiries = inquiries.filter((i) => i.status === 'New').length;
 
   return (
     <AdminContext.Provider
@@ -322,6 +404,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         updateOrderStatus,
         updatePaymentStatus,
         deleteOrder,
+        policies,
+        updatePolicy,
+        togglePolicyPublished,
+        resetPolicy,
+        inquiries,
+        updateInquiryStatus,
+        deleteInquiry,
         salesData: SALES_PROGRESS_DATA,
         kpiStats: {
           totalRevenue,
@@ -332,6 +421,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           outOfStockCount,
           totalCategories,
           activeFeatures,
+          newInquiries,
         },
         toasts,
         showToast,

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import {
   TrendingUp,
-  DollarSign,
+  Banknote,
   ShoppingBag,
   Package,
   Calendar,
@@ -45,7 +45,7 @@ export default function SalesCharts() {
     },
     yearly: {
       title: 'Yearly Sales Progress (Historical & Projected)',
-      subtitle: 'Long-term enterprise growth trajectory for Tunix-Bot ecosystem',
+      subtitle: 'Long-term enterprise growth trajectory for CoCoBot ecosystem',
       growth: '+44.7% Compound',
     },
   }[period];
@@ -101,11 +101,11 @@ export default function SalesCharts() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-6">
         <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <DollarSign className="w-3.5 h-3.5 text-cyan-400" />
+            <Banknote className="w-3.5 h-3.5 text-cyan-400" />
             Total Revenue
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            ${totalRevenue.toLocaleString()}
+            ৳{totalRevenue.toLocaleString()}
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export default function SalesCharts() {
             Avg Order Value
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            ${avgOrderValue}
+            ৳{avgOrderValue}
           </p>
         </div>
       </div>
@@ -167,7 +167,7 @@ export default function SalesCharts() {
                   <div className="absolute bottom-full mb-3 z-20 px-3 py-2 bg-slate-900/95 border border-cyan-500/40 rounded-xl shadow-xl backdrop-blur-md text-center pointer-events-none whitespace-nowrap animate-in fade-in zoom-in-95">
                     <p className="text-[11px] font-bold text-cyan-300">{item.label}</p>
                     <p className="text-sm font-black text-white font-mono mt-0.5">
-                      ${item.revenue.toLocaleString()}
+                      ৳{item.revenue.toLocaleString()}
                     </p>
                     <p className="text-[10px] text-slate-400">
                       {item.orders} Orders • {item.units} Units
