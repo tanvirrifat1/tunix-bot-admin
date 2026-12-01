@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { formatBDDate } from '@/lib/time';
 import { PolicyType } from '@/lib/types';
 import {
   FileText,
@@ -181,7 +182,7 @@ export default function PoliciesPage() {
               </div>
               <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                Updated {p ? new Date(p.lastUpdated).toLocaleDateString() : '—'}
+                Updated {p ? formatBDDate(p.lastUpdated) : '—'}
               </p>
             </button>
           );

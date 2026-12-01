@@ -78,11 +78,17 @@ export interface Order {
   whatsappQueryUrl: string;
 }
 
+export interface ProductSale {
+  productId: string;
+  units: number;
+}
+
 export interface SalesPeriodData {
   label: string;
   revenue: number;
   orders: number;
   units: number;
+  products: ProductSale[];
 }
 
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { formatBDSlotLabel } from '@/lib/time';
 import {
   TrendingUp,
   Banknote,
@@ -9,7 +10,6 @@ import {
   Package,
   Calendar,
   Sparkles,
-  ArrowUpRight,
 } from 'lucide-react';
 
 export default function SalesCharts() {
@@ -31,22 +31,18 @@ export default function SalesCharts() {
     daily: {
       title: 'Daily Sales Progress (Today 24h)',
       subtitle: 'Real-time telemetry of hourly order velocities and cash flow',
-      growth: '+18.4% vs Yesterday',
     },
     weekly: {
       title: 'Weekly Sales Progress (Last 7 Days)',
       subtitle: 'Day-by-day distribution of high-conversion robot purchases',
-      growth: '+27.8% vs Last Week',
     },
     monthly: {
       title: 'Monthly Sales Progress (Annual Run)',
       subtitle: 'Month-on-month revenue acceleration and forecasted quarters',
-      growth: '+34.2% YoY Pace',
     },
     yearly: {
       title: 'Yearly Sales Progress (Historical & Projected)',
       subtitle: 'Long-term enterprise growth trajectory for Zovion Tech ecosystem',
-      growth: '+44.7% Compound',
     },
   }[period];
 
@@ -66,10 +62,6 @@ export default function SalesCharts() {
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 {periodMeta.title}
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 font-mono font-medium flex items-center gap-1">
-                  <ArrowUpRight className="w-3 h-3" />
-                  {periodMeta.growth}
-                </span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">{periodMeta.subtitle}</p>
             </div>
@@ -165,7 +157,7 @@ export default function SalesCharts() {
                 {/* Floating Tooltip */}
                 {isHovered && (
                   <div className="absolute bottom-full mb-3 z-20 px-3 py-2 bg-slate-900/95 border border-cyan-500/40 rounded-xl shadow-xl backdrop-blur-md text-center pointer-events-none whitespace-nowrap animate-in fade-in zoom-in-95">
-                    <p className="text-[11px] font-bold text-cyan-300">{item.label}</p>
+                    <p className="text-[11px] font-bold text-cyan-300">{formatBDSlotLabel(item.label)}</p>
                     <p className="text-sm font-black text-white font-mono mt-0.5">
                       ৳{item.revenue.toLocaleString()}
                     </p>
@@ -200,7 +192,7 @@ export default function SalesCharts() {
                 hoveredIndex === index ? 'text-cyan-400 font-bold' : 'text-slate-400'
               }`}
             >
-              {item.label}
+              {formatBDSlotLabel(item.label)}
             </div>
           ))}
         </div>

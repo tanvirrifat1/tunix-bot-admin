@@ -5,41 +5,28 @@ import Link from 'next/link';
 import { useAdmin } from '@/context/AdminContext';
 import SalesCharts from '@/components/SalesCharts';
 import OrderDetailsModal from '@/components/OrderDetailsModal';
-import ProductModal from '@/components/ProductModal';
-import { Product, Order } from '@/lib/types';
+import { Order } from '@/lib/types';
 import {
   Banknote,
   ShoppingBag,
   Package,
   Layers,
-  ArrowUpRight,
   TrendingUp,
-  AlertTriangle,
   Clock,
-  CheckCircle2,
   ExternalLink,
   ChevronRight,
   Radio,
   Eye,
-  Edit,
   Sparkles,
-  Bot,
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { products, orders, features, kpiStats, toggleStock } = useAdmin();
+  const { orders, kpiStats } = useAdmin();
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [productToEdit, setProductToEdit] = useState<Product | null>(null);
-  const [isEditProductOpen, setIsEditProductOpen] = useState(false);
 
   // Recent 5 orders
   const recentOrders = orders.slice(0, 5);
-
-  const handleEditProduct = (product: Product) => {
-    setProductToEdit(product);
-    setIsEditProductOpen(true);
-  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -90,11 +77,6 @@ export default function DashboardPage() {
           <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
             ৳{kpiStats.totalRevenue.toLocaleString()}
           </p>
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-emerald-400 font-semibold">
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>+34.2%</span>
-            <span className="text-slate-400 font-normal">vs previous cycle</span>
-          </div>
         </div>
 
         {/* Total Orders */}
@@ -109,14 +91,6 @@ export default function DashboardPage() {
           <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
             {kpiStats.totalOrders}
           </p>
-          <div className="mt-2.5 flex items-center gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium">
-              {kpiStats.pendingOrders} Pending
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
-              {kpiStats.deliveredOrders} Delivered
-            </span>
-          </div>
         </div>
 
         {/* Robot Inventory */}
@@ -131,19 +105,6 @@ export default function DashboardPage() {
           <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
             {kpiStats.totalProducts} <span className="text-xs text-slate-400 font-normal">Active</span>
           </p>
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-            {kpiStats.outOfStockCount > 0 ? (
-              <span className="text-rose-400 font-semibold flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                {kpiStats.outOfStockCount} Out of stock
-              </span>
-            ) : (
-              <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                All models in stock
-              </span>
-            )}
-          </div>
         </div>
 
         {/* Landing CMS */}
@@ -159,9 +120,6 @@ export default function DashboardPage() {
             {kpiStats.activeFeatures}{' '}
             <span className="text-xs text-slate-400 font-normal">Landing Cards</span>
           </p>
-          <div className="mt-2.5 text-xs text-slate-400">
-            Active on the storefront homepage
-          </div>
         </div>
       </div>
 
@@ -170,10 +128,10 @@ export default function DashboardPage() {
         <SalesCharts />
       </section>
 
-      {/* Grid: Recent Orders & Product Quick Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Orders (Takes 2 columns) */}
-        <div className="lg:col-span-2 glass-card rounded-2xl p-5 lg:p-6 border border-slate-800">
+      {/* Recent Orders */}
+      <div className="grid grid-cols-1 gap-6">
+        {/* Recent Orders */}
+        <div className="glass-card rounded-2xl p-5 lg:p-6 border border-slate-800">
           <div className="flex items-center justify-between pb-4 border-b border-slate-800/60 mb-4">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -271,93 +229,12 @@ export default function DashboardPage() {
             </table>
           </div>
         </div>
-
-        {/* Robot Models Status Quick Card */}
-        <div className="glass-card rounded-2xl p-5 lg:p-6 border border-slate-800 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800/60 mb-4">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-emerald-400" /> Robot Stock
-                </h3>
-                <p className="text-xs text-slate-400">Inventory levels and quick toggles</p>
-              </div>
-              <Link
-                href="/products"
-                className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
-              >
-                Manage All
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {products.slice(0, 4).map((product) => (
-                <div
-                  key={product.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 transition-all text-xs"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-9 h-9 rounded-lg object-cover bg-slate-950 border border-slate-800"
-                    />
-                    <div>
-                      <p className="font-bold text-white truncate max-w-[130px]">{product.name}</p>
-                      <p className="text-[11px] text-emerald-400 font-mono font-semibold">
-                        ৳{product.price}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => toggleStock(product.id)}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
-                        product.inStock
-                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/40'
-                          : 'bg-rose-500/10 text-rose-300 border-rose-500/30 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40'
-                      }`}
-                      title="Click to toggle In-Stock status"
-                    >
-                      {product.inStock ? `${product.stockCount} left` : 'Out of stock'}
-                    </button>
-
-                    <button
-                      onClick={() => handleEditProduct(product)}
-                      className="p-1 text-slate-500 hover:text-cyan-400 transition-colors"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <Link
-            href="/products"
-            className="mt-4 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white text-center transition-all block"
-          >
-            + Add or Reconfigure Products
-          </Link>
-        </div>
       </div>
 
       {/* Order Details Modal */}
       <OrderDetailsModal
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-      />
-
-      {/* Edit Product Modal */}
-      <ProductModal
-        isOpen={isEditProductOpen}
-        onClose={() => {
-          setIsEditProductOpen(false);
-          setProductToEdit(null);
-        }}
-        productToEdit={productToEdit}
       />
     </div>
   );

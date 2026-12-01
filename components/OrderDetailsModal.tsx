@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
+import { formatBDDateTime } from '@/lib/time';
 import { useAdmin } from '@/context/AdminContext';
 import {
   X,
@@ -63,7 +64,7 @@ export default function OrderDetailsModal({
                 {order.orderNumber}
               </span>
               <span className="text-xs text-slate-400">
-                {new Date(order.createdAt).toLocaleString()}
+                {formatBDDateTime(order.createdAt)} <span className="text-slate-500">(GMT+6)</span>
               </span>
             </div>
             <h2 className="text-lg font-black text-white mt-1">Order Details & Tracking</h2>

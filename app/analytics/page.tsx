@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { BD_TIME_ZONE_LABEL, formatBDSlotLabel } from '@/lib/time';
 import SalesCharts from '@/components/SalesCharts';
 import {
   TrendingUp,
@@ -80,7 +81,10 @@ export default function AnalyticsPage() {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-900/40 text-slate-400 uppercase text-[10px] tracking-wider">
-                <th className="py-3 px-4 font-semibold">Timeframe Segment</th>
+                <th className="py-3 px-4 font-semibold">
+                  {activeTab === 'daily' ? `Time (Dhaka, ${BD_TIME_ZONE_LABEL})` : 'Timeframe Segment'}
+                </th>
+                <th className="py-3 px-4 font-semibold">Products Sold</th>
                 <th className="py-3 px-4 font-semibold">Gross Revenue</th>
                 <th className="py-3 px-4 font-semibold">Customer Orders</th>
                 <th className="py-3 px-4 font-semibold">Units Dispatched</th>
@@ -92,10 +96,44 @@ export default function AnalyticsPage() {
               {salesData[activeTab].map((row, idx) => {
                 const avgBasket = row.orders > 0 ? Math.round(row.revenue / row.orders) : 0;
                 const completion = Math.min(100, Math.round((row.revenue / 50000) * 100));
+                const soldProducts = [...row.products]
+                  .sort((a, b) => b.units - a.units)
+                  .map((sale) => ({
+                    ...sale,
+                    name: products.find((p) => p.id === sale.productId)?.name ?? sale.productId,
+                  }));
+                const visibleProducts = soldProducts.slice(0, 3);
+                const hiddenProducts = soldProducts.slice(3);
 
                 return (
                   <tr key={idx} className="hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3 px-4 font-bold text-white font-mono">{row.label}</td>
+                    <td className="py-3 px-4 font-bold text-white font-mono whitespace-nowrap">{formatBDSlotLabel(row.label)}</td>
+                    <td className="py-3 px-4">
+                      {soldProducts.length === 0 ? (
+                        <span className="text-slate-500">—</span>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5 max-w-[340px]">
+                          {visibleProducts.map((sale) => (
+                            <span
+                              key={sale.productId}
+                              title={`${sale.name} — ${sale.units} units`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700/80 text-[11px] text-slate-200"
+                            >
+                              <span className="truncate max-w-[110px]">{sale.name}</span>
+                              <span className="font-mono font-bold text-cyan-400">×{sale.units}</span>
+                            </span>
+                          ))}
+                          {hiddenProducts.length > 0 && (
+                            <span
+                              title={hiddenProducts.map((s) => `${s.name} ×${s.units}`).join('\n')}
+                              className="px-2 py-0.5 rounded-full bg-slate-800/60 text-[11px] text-slate-400 cursor-help"
+                            >
+                              +{hiddenProducts.length} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-400 text-sm">
                       ৳{row.revenue.toLocaleString()}
                     </td>

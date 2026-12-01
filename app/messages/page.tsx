@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { formatBDDateTime } from '@/lib/time';
 import { Inquiry, InquiryStatus } from '@/lib/types';
 import DeleteConfirmModal from '@/components/DeleteConfirmModal';
 import {
@@ -160,7 +161,7 @@ export default function MessagesPage() {
                         </a>
                       )}
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {new Date(inq.createdAt).toLocaleString()}
+                        <Clock className="w-3 h-3" /> {formatBDDateTime(inq.createdAt)}
                       </span>
                     </div>
                   </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { formatBDDate, formatBDTime } from '@/lib/time';
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import OrderDetailsModal from '@/components/OrderDetailsModal';
 import NewOrderModal from '@/components/NewOrderModal';
@@ -184,9 +185,9 @@ export default function OrdersPage() {
 
                       {/* Date */}
                       <td className="py-3 px-4 text-slate-400 whitespace-nowrap font-mono text-[11px]">
-                        {new Date(order.createdAt).toLocaleDateString()}
+                        {formatBDDate(order.createdAt)}
                         <div className="text-[10px] text-slate-500">
-                          {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {formatBDTime(order.createdAt)}
                         </div>
                       </td>
 
