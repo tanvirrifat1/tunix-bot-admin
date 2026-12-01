@@ -232,7 +232,7 @@ export default function OrderDetailsModal({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
           <div className="flex items-center gap-2">
             <a
-              href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer.fullName)}!%20This%20is%20CoCoBot%20Store%20admin%20regarding%20your%20order%20%23${order.orderNumber}.`}
+              href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer.fullName)}!%20This%20is%20Zovion%20Tech%20Store%20admin%20regarding%20your%20order%20%23${order.orderNumber}.`}
               target="_blank"
               rel="noopener noreferrer"
               className="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"

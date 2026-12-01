@@ -21,10 +21,9 @@ import {
 } from 'lucide-react';
 
 export default function ProductsPage() {
-  const { products, deleteProduct, toggleStock, categories } = useAdmin();
+  const { products, deleteProduct, toggleStock } = useAdmin();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock'>('all');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,15 +37,12 @@ export default function ProductsPage() {
       p.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.tagline.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesCategory =
-      selectedCategory === 'All' || p.category.toLowerCase() === selectedCategory.toLowerCase();
-
     const matchesStock =
       stockFilter === 'all' ||
       (stockFilter === 'inStock' && p.inStock) ||
       (stockFilter === 'outOfStock' && !p.inStock);
 
-    return matchesSearch && matchesCategory && matchesStock;
+    return matchesSearch && matchesStock;
   });
 
   const handleOpenAdd = () => {
@@ -105,21 +101,8 @@ export default function ProductsPage() {
           />
         </div>
 
-        {/* Category & Stock Pills */}
+        {/* Stock Filter */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
-          >
-            <option value="All">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
           <select
             value={stockFilter}
             onChange={(e) => setStockFilter(e.target.value as any)}
@@ -178,9 +161,6 @@ export default function ProductsPage() {
                 {/* Title & Tagline */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-mono font-semibold uppercase text-cyan-400/80">
-                      {product.category}
-                    </span>
                     <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
                       {product.name}
                     </h3>
@@ -267,7 +247,6 @@ export default function ProductsPage() {
         }}
         itemName={productToDelete?.name}
         itemImage={productToDelete?.image}
-        itemCategory={productToDelete?.category}
         itemPrice={productToDelete?.price}
       />
     </div>

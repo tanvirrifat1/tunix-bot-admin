@@ -81,7 +81,7 @@ export default function LoginPage() {
           <div>
             <div className="flex items-center justify-center gap-2">
               <h1 className="text-2xl font-black tracking-wider text-white">
-                COCO<span className="text-cyan-400">.</span>BOT
+                ZOVION <span className="text-cyan-400">TECH</span>
               </h1>
               <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 rounded-md">
                 Admin
@@ -220,7 +220,7 @@ export default function LoginPage() {
         {/* Footer info */}
         <div className="text-center text-[11px] text-slate-500 flex items-center justify-center gap-2">
           <ShieldCheck className="w-3.5 h-3.5 text-cyan-500/80" />
-          <span>CoCoBot Security Protocol v2.4 • End-to-End Encrypted</span>
+          <span>Zovion Tech Security Protocol • End-to-End Encrypted</span>
         </div>
       </div>
     </div>

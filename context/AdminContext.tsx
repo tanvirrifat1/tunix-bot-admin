@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Product,
-  Category,
   FeatureItem,
   Order,
   OrderStatus,
@@ -17,7 +16,6 @@ import { INITIAL_INQUIRIES } from '@/lib/initialInquiries';
 import { INITIAL_POLICIES } from '@/lib/initialPolicies';
 import {
   INITIAL_PRODUCTS,
-  INITIAL_CATEGORIES,
   INITIAL_FEATURES,
   INITIAL_ORDERS,
   SALES_PROGRESS_DATA,
@@ -49,12 +47,6 @@ interface AdminContextType {
   updateProduct: (id: string, updated: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
   toggleStock: (id: string) => void;
-
-  // Categories
-  categories: Category[];
-  addCategory: (category: Omit<Category, 'id' | 'productCount'>) => void;
-  updateCategory: (id: string, updated: Partial<Category>) => void;
-  deleteCategory: (id: string) => void;
 
   // Features
   features: FeatureItem[];
@@ -103,7 +95,6 @@ interface AdminContextType {
     deliveredOrders: number;
     totalProducts: number;
     outOfStockCount: number;
-    totalCategories: number;
     activeFeatures: number;
     newInquiries: number;
   };
@@ -118,7 +109,6 @@ const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [features, setFeatures] = useState<FeatureItem[]>(INITIAL_FEATURES);
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [policies, setPolicies] = useState<PolicyDocument[]>(INITIAL_POLICIES);
@@ -133,9 +123,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     try {
       const storedProducts = localStorage.getItem('tunix_admin_products');
       if (storedProducts) setProducts(JSON.parse(storedProducts));
-
-      const storedCategories = localStorage.getItem('tunix_admin_categories');
-      if (storedCategories) setCategories(JSON.parse(storedCategories));
 
       const storedFeatures = localStorage.getItem('tunix_admin_features');
       if (storedFeatures) setFeatures(JSON.parse(storedFeatures));
@@ -161,13 +148,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setProducts(newProducts);
     try {
       localStorage.setItem('tunix_admin_products', JSON.stringify(newProducts));
-    } catch (e) {}
-  };
-
-  const saveCategories = (newCategories: Category[]) => {
-    setCategories(newCategories);
-    try {
-      localStorage.setItem('tunix_admin_categories', JSON.stringify(newCategories));
     } catch (e) {}
   };
 
@@ -257,28 +237,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     showToast('Product stock status updated.', 'info');
   };
 
-  // ---------------- CATEGORY ACTIONS ----------------
-  const addCategory = (cat: Omit<Category, 'id' | 'productCount'>) => {
-    const id = cat.slug || cat.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const newCat: Category = { ...cat, id, productCount: 0 };
-    const updated = [...categories, newCat];
-    saveCategories(updated);
-    showToast(`Category "${cat.name}" added!`, 'success');
-  };
-
-  const updateCategory = (id: string, updatedFields: Partial<Category>) => {
-    const updated = categories.map((c) => (c.id === id ? { ...c, ...updatedFields } : c));
-    saveCategories(updated);
-    showToast('Category updated.', 'info');
-  };
-
-  const deleteCategory = (id: string) => {
-    const c = categories.find((item) => item.id === id);
-    const updated = categories.filter((item) => item.id !== id);
-    saveCategories(updated);
-    showToast(`Category "${c?.name || id}" deleted.`, 'warning');
-  };
-
   // ---------------- FEATURE ACTIONS ----------------
   const addFeature = (feat: Omit<FeatureItem, 'id'>) => {
     const id = `feat-${Date.now()}`;
@@ -331,7 +289,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       shippingFee: orderData.shippingFee,
       totalAmount: orderData.totalAmount,
       paymentMethod: orderData.paymentMethod,
-      whatsappQueryUrl: `https://wa.me/${orderData.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(orderData.customer.fullName)}!%20Your%20CoCoBot%20order%20%23${orderNumber}%20is%20received.`,
+      whatsappQueryUrl: `https://wa.me/${orderData.customer.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(orderData.customer.fullName)}!%20Your%20Zovion%20Tech%20order%20%23${orderNumber}%20is%20received.`,
     };
 
     const updated = [newOrder, ...orders];
@@ -452,7 +410,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const deliveredOrders = orders.filter((o) => o.status === 'Delivered').length;
   const totalProducts = products.length;
   const outOfStockCount = products.filter((p) => !p.inStock || p.stockCount === 0).length;
-  const totalCategories = categories.length;
   const activeFeatures = features.filter((f) => f.isActive).length;
   const newInquiries = inquiries.filter((i) => i.status === 'New').length;
 
@@ -464,10 +421,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         updateProduct,
         deleteProduct,
         toggleStock,
-        categories,
-        addCategory,
-        updateCategory,
-        deleteCategory,
         features,
         addFeature,
         updateFeature,
@@ -497,7 +450,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           deliveredOrders,
           totalProducts,
           outOfStockCount,
-          totalCategories,
           activeFeatures,
           newInquiries,
         },

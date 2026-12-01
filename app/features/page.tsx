@@ -52,7 +52,7 @@ export default function FeaturesPage() {
           </div>
           <h1 className="text-2xl font-black text-white mt-1">Features Section CMS</h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Manage the interactive highlights and selling points shown on CoCoBot's homepage
+            Manage the interactive highlights and selling points shown on Zovion Tech's homepage
           </p>
         </div>
 

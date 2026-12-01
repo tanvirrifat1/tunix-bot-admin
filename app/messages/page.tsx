@@ -180,7 +180,7 @@ export default function MessagesPage() {
                   </select>
                   <a
                     href={`https://wa.me/${toWhatsAppNumber(inq.phone)}?text=${encodeURIComponent(
-                      `Hello ${inq.name}! This is CoCoBot support replying to your message.`
+                      `Hello ${inq.name}! This is Zovion Tech support replying to your message.`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

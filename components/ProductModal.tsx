@@ -17,7 +17,7 @@ export default function ProductModal({
   onClose,
   productToEdit,
 }: ProductModalProps) {
-  const { addProduct, updateProduct, categories } = useAdmin();
+  const { addProduct, updateProduct } = useAdmin();
 
   const [formData, setFormData] = useState<Omit<Product, 'id'>>({
     name: '',
@@ -25,7 +25,6 @@ export default function ProductModal({
     tagline: '',
     price: 149,
     originalPrice: undefined,
-    category: 'AI Companion',
     inStock: true,
     stockCount: 15,
     badge: 'New Arrival',
@@ -69,7 +68,6 @@ export default function ProductModal({
         tagline: productToEdit.tagline,
         price: productToEdit.price,
         originalPrice: productToEdit.originalPrice,
-        category: productToEdit.category,
         inStock: productToEdit.inStock,
         stockCount: productToEdit.stockCount,
         badge: productToEdit.badge || '',
@@ -98,7 +96,6 @@ export default function ProductModal({
         tagline: '',
         price: 149,
         originalPrice: undefined,
-        category: categories[0]?.name || 'AI Companion',
         inStock: true,
         stockCount: 20,
         badge: 'New Release',
@@ -120,7 +117,7 @@ export default function ProductModal({
         inTheBox: ['Robot Companion', 'Magnetic Charging Station', 'Braided USB-C Cable', 'Owner Manual'],
       });
     }
-  }, [productToEdit, isOpen, categories]);
+  }, [productToEdit, isOpen]);
 
   if (!isOpen) return null;
 
@@ -233,25 +230,8 @@ export default function ProductModal({
             />
           </div>
 
-          {/* Category, Badge & Stock */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Category
-              </label>
-              <select
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          {/* Badge & Stock */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Badge / Tag

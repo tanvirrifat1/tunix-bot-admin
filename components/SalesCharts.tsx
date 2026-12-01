@@ -45,7 +45,7 @@ export default function SalesCharts() {
     },
     yearly: {
       title: 'Yearly Sales Progress (Historical & Projected)',
-      subtitle: 'Long-term enterprise growth trajectory for CoCoBot ecosystem',
+      subtitle: 'Long-term enterprise growth trajectory for Zovion Tech ecosystem',
       growth: '+44.7% Compound',
     },
   }[period];

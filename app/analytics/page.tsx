@@ -16,23 +16,8 @@ import {
 } from 'lucide-react';
 
 export default function AnalyticsPage() {
-  const { salesData, products, orders, categories } = useAdmin();
+  const { salesData, products, orders } = useAdmin();
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('daily');
-
-  // Calculate category revenue contribution
-  const categoryStats = categories.map((cat) => {
-    const catProducts = products.filter(
-      (p) => p.category.toLowerCase() === cat.name.toLowerCase()
-    );
-    const catRevenue = catProducts.reduce((sum, p) => sum + p.price * (p.reviewCount || 5), 0);
-    return {
-      name: cat.name,
-      count: catProducts.length,
-      revenue: catRevenue,
-    };
-  });
-
-  const totalCatRevenue = categoryStats.reduce((sum, c) => sum + c.revenue, 1);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -138,48 +123,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Split Section: Category Revenue Share & Top Selling Robots */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Category Contribution */}
-        <div className="glass-card rounded-2xl p-6 border border-slate-800/80">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800/60 mb-5">
-            <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-emerald-400" /> Revenue by Category
-              </h3>
-              <p className="text-xs text-slate-400">Segment volume across robot taxonomies</p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {categoryStats.map((cat, i) => {
-              const percent = Math.round((cat.revenue / totalCatRevenue) * 100);
-              return (
-                <div key={cat.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">{cat.name}</span>
-                    <span className="font-mono text-emerald-400 font-bold">
-                      ৳{cat.revenue.toLocaleString()} ({percent}%)
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
-                    <div
-                      style={{ width: `${Math.max(8, percent)}%` }}
-                      className={`h-full rounded-full ${
-                        i % 3 === 0
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-500'
-                          : i % 3 === 1
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                          : 'bg-gradient-to-r from-purple-500 to-indigo-500'
-                      }`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 gap-6">
         {/* Top Performing Robots Leaderboard */}
         <div className="glass-card rounded-2xl p-6 border border-slate-800/80">
           <div className="flex items-center justify-between pb-4 border-b border-slate-800/60 mb-5">

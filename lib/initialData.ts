@@ -1,4 +1,4 @@
-import { Product, Category, FeatureItem, Order } from './types';
+import { Product, FeatureItem, Order } from './types';
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -18,7 +18,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/products/vector-x1.jpg',
       '/images/hero/hero-banner.jpg',
     ],
-    category: 'AI Companion',
     features: [
       "Autonomous navigation with drop-sensor edge detection (won't fall off your desk)",
       'High-contrast OLED emerald eye animations with 100+ emotion presets',
@@ -63,7 +62,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/products/eilik-bot.jpg',
       '/images/hero/hero-banner.jpg',
     ],
-    category: 'Emotion & Desk Pet',
     features: [
       'Interactive touch points: reacts enthusiastically when head, belly, or back is stroked',
       'Multi-axis flexible robotic arm and torso for energetic body language and dancing',
@@ -110,7 +108,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/gallery/deskimon-sprout.jpg',
       '/images/hero/hero-banner.jpg'
     ],
-    category: 'Duo Set',
     features: [
       'Dual-unit synchronized interaction: Orbit (White) and Sprout (Beige) communicate wirelessly',
       'Organic eco-polymer finish on Sprout with silicone flexible sprouting leaf',
@@ -155,7 +152,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/gallery/deskimon-sprout.jpg',
       '/images/gallery/orbit-companion.jpg',
     ],
-    category: 'Productivity & Focus',
     features: [
       'Soothing ambient breath animations designed to reduce desk fatigue',
       'Flexible silicone sprout that gently wiggles when happy',
@@ -199,7 +195,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/products/emo-living.jpg',
       '/images/hero/hero-banner.jpg'
     ],
-    category: 'AI Companion',
     features: [
       'Neural processor capable of facial memory, pet recognition, and voice identification',
       'Comes with authentic mini skateboard wireless charging pad & cute beanie cap',
@@ -244,7 +239,6 @@ export const INITIAL_PRODUCTS: Product[] = [
       '/images/products/loona-pet.jpg',
       '/images/hero/hero-banner.jpg'
     ],
-    category: 'Emotion & Desk Pet',
     features: [
       '3D ToF LiDAR vision sensor for real-time 3D depth obstacle avoidance',
       'Quadruped rolling wheel-legs capable of speeds up to 90 cm/s and agile turns',
@@ -274,60 +268,12 @@ export const INITIAL_PRODUCTS: Product[] = [
   }
 ];
 
-export const INITIAL_CATEGORIES: Category[] = [
-  {
-    id: 'ai-companion',
-    name: 'AI Companion',
-    slug: 'ai-companion',
-    description: 'Autonomous edge-AI robotic companions with facial awareness and voice interaction.',
-    icon: 'Bot',
-    productCount: 2,
-    isFeatured: true,
-  },
-  {
-    id: 'emotion-desk-pet',
-    name: 'Emotion & Desk Pet',
-    slug: 'emotion-desk-pet',
-    description: 'Living robotic pets with sensory touch, energetic body language, and dynamic emotive animations.',
-    icon: 'Heart',
-    productCount: 2,
-    isFeatured: true,
-  },
-  {
-    id: 'productivity-focus',
-    name: 'Productivity & Focus',
-    slug: 'productivity-focus',
-    description: 'Mindfulness buddies, Pomodoro work sprint partners, and posture reminder desktop widgets.',
-    icon: 'Clock',
-    productCount: 1,
-    isFeatured: true,
-  },
-  {
-    id: 'duo-set',
-    name: 'Duo Set',
-    slug: 'duo-set',
-    description: 'Paired symbiotic robotic systems that communicate wirelessly and interact with each other.',
-    icon: 'Users',
-    productCount: 1,
-    isFeatured: false,
-  },
-  {
-    id: 'accessories-parts',
-    name: 'Accessories & Upgrades',
-    slug: 'accessories-parts',
-    description: 'Magnetic hats, charging skateboards, replacement tracks, and cosmetic face shells.',
-    icon: 'Wrench',
-    productCount: 4,
-    isFeatured: false,
-  }
-];
-
 export const INITIAL_FEATURES: FeatureItem[] = [
   {
     id: 'feat-1',
     icon: '😊',
     title: 'Emotional Expressions',
-    description: 'CoCoBot displays 100+ animated facial emotions and reactions to help you feel understood and connected during your work sessions.',
+    description: 'Zovion Tech displays 100+ animated facial emotions and reactions to help you feel understood and connected during your work sessions.',
     badge: 'Signature',
     glowColor: 'from-amber-500/20 to-orange-500/20',
     isActive: true,
@@ -372,7 +318,7 @@ export const INITIAL_FEATURES: FeatureItem[] = [
     id: 'feat-6',
     icon: '🛡️',
     title: 'Privacy Protected',
-    description: 'Your privacy is 100% sacred. CoCoBot operates on local edge firmware and never listens, records, or collects your personal data.',
+    description: 'Your privacy is 100% sacred. Zovion Tech operates on local edge firmware and never listens, records, or collects your personal data.',
     badge: 'Zero Telemetry',
     glowColor: 'from-cyan-500/20 to-blue-500/20',
     isActive: true,
@@ -424,7 +370,7 @@ export const INITIAL_ORDERS: Order[] = [
     shippingFee: 0,
     totalAmount: 189,
     paymentMethod: 'Cash on Delivery',
-    whatsappQueryUrl: 'https://wa.me/8801633912193?text=Hello%20CoCoBot%20Admin!%20Regarding%20order%20RBT-2026-FF6W4154'
+    whatsappQueryUrl: 'https://wa.me/8801633912193?text=Hello%20Zovion%20Tech%20Admin!%20Regarding%20order%20RBT-2026-FF6W4154'
   },
   {
     orderNumber: 'RBT-2026-7Y7K1504',

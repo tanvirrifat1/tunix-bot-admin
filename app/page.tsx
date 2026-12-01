@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { products, orders, categories, features, kpiStats, toggleStock } = useAdmin();
+  const { products, orders, features, kpiStats, toggleStock } = useAdmin();
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
@@ -56,7 +56,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
-            CoCoBot Mission Control
+            Zovion Tech Mission Control
           </h1>
           <p className="text-sm text-slate-400 mt-0.5">
             Real-time management for robot models, customer dispatches, landing page CMS, and sales metrics.
@@ -146,7 +146,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Categories & Landing CMS */}
+        {/* Landing CMS */}
         <div className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
           <div className="flex items-center justify-between">
@@ -160,9 +160,7 @@ export default function DashboardPage() {
             <span className="text-xs text-slate-400 font-normal">Landing Cards</span>
           </p>
           <div className="mt-2.5 text-xs text-slate-400">
-            Across{' '}
-            <span className="text-cyan-400 font-semibold">{kpiStats.totalCategories}</span> store
-            categories
+            Active on the storefront homepage
           </div>
         </div>
       </div>

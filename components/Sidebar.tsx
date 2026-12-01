@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Package,
-  Layers,
   Sparkles,
   ShoppingBag,
   TrendingUp,
@@ -50,12 +49,6 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
       href: '/products',
       icon: Package,
       badge: kpiStats.totalProducts.toString(),
-    },
-    {
-      name: 'Categories',
-      href: '/categories',
-      icon: Layers,
-      badge: kpiStats.totalCategories.toString(),
     },
     {
       name: 'Features Section',
@@ -122,7 +115,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-black text-lg tracking-wider text-white">
-                  COCO<span className="text-cyan-400">.</span>BOT
+                  ZOVION <span className="text-cyan-400">TECH</span>
                 </span>
                 <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded">
                   Admin
@@ -197,7 +190,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
           </button>
 
           <div className="mt-3 flex items-center justify-between px-1">
-            <span className="text-[11px] text-slate-400">CoCoBot Core v2.4</span>
+            <span className="text-[11px] text-slate-400">Zovion Tech Core v1.0</span>
             <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-mono">
               <CircleDot className="w-2.5 h-2.5" /> Synchronized
             </span>

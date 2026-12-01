@@ -19,7 +19,7 @@ import {
 export default function SettingsPage() {
   const { showToast } = useAdmin();
 
-  const [storeName, setStoreName] = useState('CoCoBot Official');
+  const [storeName, setStoreName] = useState('Zovion Tech Official');
   const [currency, setCurrency] = useState('BDT (৳)');
   const [supportPhone, setSupportPhone] = useState('+8801904482088');
   const adminEmail = 'rifatmiah373@gmail.com';
@@ -77,7 +77,7 @@ export default function SettingsPage() {
               Cluster0
             </span>
           </div>
-          <p className="text-sm font-bold text-white font-mono">CoCoBot DB</p>
+          <p className="text-sm font-bold text-white font-mono">Zovion Tech DB</p>
           <p className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Mongoose 8.23 Connected
           </p>

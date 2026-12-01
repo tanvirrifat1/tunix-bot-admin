@@ -8,10 +8,10 @@ export const INITIAL_POLICIES: PolicyDocument[] = [
     id: 'privacy',
     title: 'Privacy Policy',
     slug: 'privacy-policy',
-    summary: 'How CoCoBot collects, uses and protects customer information.',
+    summary: 'How Zovion Tech collects, uses and protects customer information.',
     isPublished: true,
     lastUpdated: '2026-11-30T00:00:00.000Z',
-    content: `CoCoBot ("we", "us", "our") respects your privacy. This policy explains what information we collect when you visit our website or place an order, and how we use it.
+    content: `Zovion Tech ("we", "us", "our") respects your privacy. This policy explains what information we collect when you visit our website or place an order, and how we use it.
 
 ## Information We Collect
 - Full name, phone number and delivery address you provide when placing an order
@@ -29,7 +29,7 @@ export const INITIAL_POLICIES: PolicyDocument[] = [
 We never sell your personal information. We only share the details needed with trusted partners who help us run the store, such as courier services (for delivery) and payment providers (for bKash, Nagad or card payments).
 
 ## Robot Device Privacy
-CoCoBot robots run on local firmware. They do not record, store or upload your conversations, audio or video to our servers.
+Zovion Tech robots run on local firmware. They do not record, store or upload your conversations, audio or video to our servers.
 
 ## Data Security
 We use reasonable technical and organisational measures to protect your information. However, no method of transmission over the internet is 100% secure.
@@ -47,7 +47,7 @@ For any privacy questions, contact us on WhatsApp at +8801904482088.`,
     summary: 'Eligibility, timelines and process for returns, replacements and refunds.',
     isPublished: true,
     lastUpdated: '2026-11-30T00:00:00.000Z',
-    content: `We want you to love your CoCoBot. If something is not right, we are here to help.
+    content: `We want you to love your Zovion Tech robot. If something is not right, we are here to help.
 
 ## Return Window
 You can request a return or replacement within 7 days of receiving your order.
@@ -84,10 +84,10 @@ Products covered by warranty can be serviced after the return window. Warranty d
     id: 'terms',
     title: 'Terms & Conditions',
     slug: 'terms-and-conditions',
-    summary: 'The rules and conditions for using the CoCoBot website and placing orders.',
+    summary: 'The rules and conditions for using the Zovion Tech website and placing orders.',
     isPublished: true,
     lastUpdated: '2026-11-30T00:00:00.000Z',
-    content: `By using the CoCoBot website and placing an order, you agree to the following terms and conditions.
+    content: `By using the Zovion Tech website and placing an order, you agree to the following terms and conditions.
 
 ## Orders
 - All orders are subject to availability and confirmation
@@ -115,7 +115,7 @@ Returns and refunds are handled according to our Return & Refund Policy.
 You agree not to misuse the website, attempt unauthorised access or use it for any unlawful purpose.
 
 ## Limitation of Liability
-CoCoBot is not responsible for indirect damages arising from the use or misuse of our products beyond the purchase price of the product.
+Zovion Tech is not responsible for indirect damages arising from the use or misuse of our products beyond the purchase price of the product.
 
 ## Changes to These Terms
 We may update these terms from time to time. The latest version will always be available on this page.

@@ -15,7 +15,6 @@ export interface Product {
   tagline: string;
   price: number;
   originalPrice?: number;
-  category: string;
   inStock: boolean;
   stockCount: number;
   badge?: string;
@@ -27,16 +26,6 @@ export interface Product {
   description: string;
   technicalSpecs: TechnicalSpecs;
   inTheBox: string[];
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  icon: string;
-  productCount: number;
-  isFeatured: boolean;
 }
 
 export interface FeatureItem {
