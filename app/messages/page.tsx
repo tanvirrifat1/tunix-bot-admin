@@ -1,11 +1,23 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { useAdmin } from '@/context/AdminContext';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { formatBDDateTime } from '@/lib/time';
 import { Inquiry, InquiryStatus } from '@/lib/types';
 import DeleteConfirmModal from '@/components/DeleteConfirmModal';
+import { useAdmin } from '@/context/AdminContext';
 import {
+  useGetAllInquiriesQuery,
+  useUpdateInquiryStatusMutation,
+  useDeleteInquiryMutation,
+} from '@/redux/features/contact/contactApi';
+import { getApiErrorMessage } from '@/redux/features/product/productApi';
+import {
+  Loader2,
+  AlertTriangle,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
   Mail,
   Phone,
   MessageCircle,
@@ -17,6 +29,8 @@ import {
 } from 'lucide-react';
 
 const STATUSES: InquiryStatus[] = ['New', 'Contacted', 'Resolved'];
+
+const PAGE_SIZE = 10;
 
 const STATUS_STYLES: Record<InquiryStatus, string> = {
   New: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
@@ -31,31 +45,54 @@ function toWhatsAppNumber(phone: string) {
 }
 
 export default function MessagesPage() {
-  const { inquiries, updateInquiryStatus, deleteInquiry } = useAdmin();
+  const { showToast } = useAdmin();
+  const [updateStatus] = useUpdateInquiryStatusMutation();
+  const [deleteInquiry] = useDeleteInquiryMutation();
   const [filter, setFilter] = useState<'All' | InquiryStatus>('All');
+
+  const changeStatus = async (inq: Inquiry, status: InquiryStatus) => {
+    try {
+      await updateStatus({ id: inq.id, status }).unwrap();
+      showToast(`Message from ${inq.name} marked as ${status}`, 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not update message status.'), 'error');
+    }
+  };
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Inquiry | null>(null);
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { All: inquiries.length };
-    STATUSES.forEach((s) => (c[s] = inquiries.filter((i) => i.status === s).length));
-    return c;
-  }, [inquiries]);
+  // Wait for the user to stop typing before hitting the API; new search starts at page 1
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return [...inquiries]
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .filter((i) => filter === 'All' || i.status === filter)
-      .filter(
-        (i) =>
-          !q ||
-          i.name.toLowerCase().includes(q) ||
-          i.phone.includes(q) ||
-          (i.email || '').toLowerCase().includes(q) ||
-          i.message.toLowerCase().includes(q)
-      );
-  }, [inquiries, filter, search]);
+  const { data, isLoading, isFetching, isError, refetch } = useGetAllInquiriesQuery({
+    page,
+    limit: PAGE_SIZE,
+    searchTerm: debouncedSearch || undefined,
+    status: filter === 'All' ? undefined : filter,
+  });
+  const inquiries = data?.inquiries ?? [];
+  const pagination = data?.pagination;
+
+  // Search and status run on the server; this local match also covers backends that ignore them
+  const q = debouncedSearch.toLowerCase();
+  const visible = inquiries
+    .filter((i) => filter === 'All' || i.status === filter)
+    .filter(
+      (i) =>
+        !q ||
+        i.name.toLowerCase().includes(q) ||
+        i.phone.includes(q) ||
+        (i.email || '').toLowerCase().includes(q) ||
+        i.message.toLowerCase().includes(q)
+    );
 
   const handleDelete = (id: string) => {
     setToDelete(inquiries.find((i) => i.id === id) || null);
@@ -98,7 +135,10 @@ export default function MessagesPage() {
           <button
             key={s}
             type="button"
-            onClick={() => setFilter(s)}
+            onClick={() => {
+              setFilter(s);
+              setPage(1);
+            }}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               filter === s
                 ? 'bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-bold'
@@ -106,30 +146,45 @@ export default function MessagesPage() {
             }`}
           >
             {s}
-            <span
-              className={`text-[10px] px-1.5 rounded-full font-mono ${
-                filter === s ? 'bg-slate-950/20' : 'bg-slate-800 text-slate-300'
-              }`}
-            >
-              {counts[s]}
-            </span>
+            {/* The API returns one total per query, so only the active tab has a count */}
+            {filter === s && pagination && (
+              <span className="text-[10px] px-1.5 rounded-full font-mono bg-slate-950/20">
+                {pagination.total}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
       {/* Messages list */}
-      {visible.length === 0 ? (
+      {isError && !data ? (
+        <div className="glass-card rounded-2xl p-12 text-center border border-rose-500/30">
+          <AlertTriangle className="w-10 h-10 text-rose-400 mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-slate-300">Could not load messages</h3>
+          <p className="text-xs text-slate-500 mt-1">Check that the API server is running and reachable.</p>
+          <button
+            onClick={() => refetch()}
+            className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
+        </div>
+      ) : isLoading ? (
+        <div className="glass-card rounded-2xl p-12 flex items-center justify-center border border-slate-800">
+          <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        </div>
+      ) : visible.length === 0 ? (
         <div className="glass-card rounded-2xl border border-slate-800 p-12 text-center">
           <Inbox className="w-10 h-10 text-slate-600 mx-auto" />
           <p className="text-sm font-semibold text-slate-300 mt-3">No messages found</p>
           <p className="text-xs text-slate-500 mt-1">
-            {inquiries.length === 0
+            {filter === 'All' && !debouncedSearch
               ? 'Messages from the Get In Touch form will appear here.'
               : 'Try a different filter or search.'}
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className={`space-y-3 transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
           {visible.map((inq) => (
             <div
               key={inq.id}
@@ -144,7 +199,12 @@ export default function MessagesPage() {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-bold text-white">{inq.name}</h3>
+                      <Link
+                        href={`/messages/${inq.id}`}
+                        className="text-sm font-bold text-white hover:text-cyan-300 hover:underline"
+                      >
+                        {inq.name}
+                      </Link>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLES[inq.status]}`}
                       >
@@ -170,7 +230,7 @@ export default function MessagesPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <select
                     value={inq.status}
-                    onChange={(e) => updateInquiryStatus(inq.id, e.target.value as InquiryStatus)}
+                    onChange={(e) => changeStatus(inq, e.target.value as InquiryStatus)}
                     className="text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 text-slate-200 focus:outline-none cursor-pointer"
                   >
                     {STATUSES.map((s) => (
@@ -208,12 +268,57 @@ export default function MessagesPage() {
           ))}
         </div>
       )}
+
+      {/* Pagination */}
+      {pagination && pagination.totalPage > 1 && (
+        <div className="flex items-center justify-between gap-3 pt-2 text-xs text-slate-400">
+          <span>
+            Showing{' '}
+            <span className="font-mono text-slate-200">
+              {(pagination.page - 1) * pagination.limit + 1}–
+              {Math.min(pagination.page * pagination.limit, pagination.total)}
+            </span>{' '}
+            of <span className="font-mono text-slate-200">{pagination.total}</span> messages
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={pagination.page <= 1 || isFetching}
+              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="font-mono text-slate-300">
+              {pagination.page} / {pagination.totalPage}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(pagination.totalPage, p + 1))}
+              disabled={pagination.page >= pagination.totalPage || isFetching}
+              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              aria-label="Next page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={Boolean(toDelete)}
         onClose={() => setToDelete(null)}
-        onConfirm={() => {
-          if (toDelete) deleteInquiry(toDelete.id);
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await deleteInquiry(toDelete.id).unwrap();
+            showToast(`Message from ${toDelete.name} deleted.`, 'success');
+            // Step back if that was the only message on the last page
+            if (inquiries.length === 1 && page > 1) setPage(page - 1);
+          } catch (err) {
+            showToast(getApiErrorMessage(err, 'Could not delete message.'), 'error');
+            throw err;
+          }
         }}
         title="Delete Message"
         message="Are you sure you want to delete this customer message?"

@@ -24,6 +24,7 @@ import {
   NOTIFICATION_POLL_MS,
   useGetUnreadNotificationCountQuery,
 } from '@/redux/features/notification/notificationApi';
+import { useGetAllInquiriesQuery } from '@/redux/features/contact/contactApi';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -38,6 +39,12 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
     pollingInterval: NOTIFICATION_POLL_MS,
   });
   const { logout } = useAuth();
+  // Only the total matters, so ask for a single row
+  const { data: newInquiryData } = useGetAllInquiriesQuery(
+    { page: 1, limit: 1, status: 'New' },
+    { pollingInterval: NOTIFICATION_POLL_MS }
+  );
+  const newInquiries = newInquiryData?.pagination.total ?? 0;
 
   const navItems = [
     {
@@ -82,7 +89,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
       name: 'Messages',
       href: '/messages',
       icon: Mail,
-      badge: kpiStats.newInquiries > 0 ? `${kpiStats.newInquiries} New` : null,
+      badge: newInquiries > 0 ? `${newInquiries} New` : null,
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
     },
     {

@@ -54,7 +54,15 @@ export function toNotification(n: ApiNotification): AppNotification {
     referenceId: n.referenceId,
     isRead: n.isRead,
     createdAt: n.createdAt,
-    href: kind === 'order' ? '/orders' : kind === 'message' ? '/messages' : '/notifications',
+    // Contact notifications open the exact message; orders go to the list
+    href:
+      kind === 'order'
+        ? '/orders'
+        : kind === 'message'
+          ? n.referenceId
+            ? `/messages/${n.referenceId}`
+            : '/messages'
+          : '/notifications',
   };
 }
 
