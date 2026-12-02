@@ -15,6 +15,8 @@ import {
   Loader2,
   AlertTriangle,
   RefreshCw,
+  Receipt,
+  ClipboardList,
 } from 'lucide-react';
 
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
@@ -100,46 +102,62 @@ export default function SalesCharts() {
       </div>
 
       {/* Metric Highlights for Selected Period */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-6">
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Banknote className="w-3.5 h-3.5 text-cyan-400" />
-            Total Revenue
-          </span>
-          <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {summary ? `৳${summary.totalRevenue.toLocaleString()}` : <StatSpinner />}
-          </p>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <ShoppingBag className="w-3.5 h-3.5 text-emerald-400" />
-            Orders Count
-          </span>
-          <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {summary ? summary.ordersCount.toLocaleString() : <StatSpinner />}
-          </p>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Package className="w-3.5 h-3.5 text-indigo-400" />
-            Delivered Orders
-          </span>
-          <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {summary ? (summary.deliveredOrders ?? 0).toLocaleString() : <StatSpinner />}
-          </p>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            Avg Order Value
-          </span>
-          <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {summary ? `৳${Math.round(summary.avgOrderValue).toLocaleString()}` : <StatSpinner />}
-          </p>
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 my-6">
+        {[
+          {
+            label: 'Total Revenue',
+            icon: Banknote,
+            color: 'text-cyan-400',
+            value: summary && `৳${summary.totalRevenue.toLocaleString()}`,
+            hint: 'From delivered orders',
+          },
+          {
+            label: 'Total Order Amount',
+            icon: Receipt,
+            color: 'text-teal-400',
+            value: summary && `৳${summary.totalOrderAmount.toLocaleString()}`,
+            hint: 'All orders placed',
+          },
+          {
+            label: 'Total Orders',
+            icon: ClipboardList,
+            color: 'text-sky-400',
+            value: summary && summary.totalOrders.toLocaleString(),
+            hint: 'All statuses',
+          },
+          {
+            label: 'Orders Count',
+            icon: ShoppingBag,
+            color: 'text-emerald-400',
+            value: summary && summary.ordersCount.toLocaleString(),
+            hint: 'Pending confirmation',
+          },
+          {
+            label: 'Delivered Orders',
+            icon: Package,
+            color: 'text-indigo-400',
+            value: summary && (summary.deliveredOrders ?? 0).toLocaleString(),
+            hint: 'Successfully delivered',
+          },
+          {
+            label: 'Avg Order Value',
+            icon: Sparkles,
+            color: 'text-amber-400',
+            value: summary && `৳${Math.round(summary.avgOrderValue).toLocaleString()}`,
+            hint: 'Per delivered order',
+          },
+        ].map(({ label, icon: Icon, color, value, hint }) => (
+          <div key={label} className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60 min-w-0">
+            <span className="text-xs text-slate-400 flex items-center gap-1.5 truncate">
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${color}`} />
+              {label}
+            </span>
+            <p className="text-xl font-black text-white mt-1 font-mono tracking-tight truncate">
+              {value || <StatSpinner />}
+            </p>
+            <p className="text-[10px] text-slate-500 mt-0.5 truncate">{hint}</p>
+          </div>
+        ))}
       </div>
 
       {/* Interactive Bar & Chart Visualizer */}

@@ -74,7 +74,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {/* Global Modals & Notifications */}
       <ToastContainer />
       <NewOrderModal isOpen={isNewOrderOpen} onClose={() => setIsNewOrderOpen(false)} />
-      <ProductModal isOpen={isNewProductOpen} onClose={() => setIsNewProductOpen(false)} />
+      <ProductModal
+        key={isNewProductOpen ? 'open' : 'closed'}
+        isOpen={isNewProductOpen}
+        onClose={() => setIsNewProductOpen(false)}
+      />
     </div>
   );
 }

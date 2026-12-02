@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useAdmin } from '@/context/AdminContext';
 import SalesCharts from '@/components/SalesCharts';
-import OrderDetailsModal from '@/components/OrderDetailsModal';
-import { Order } from '@/lib/types';
+import { formatBDDateTime } from '@/lib/time';
+import type { OrderStatus, PaymentStatus } from '@/lib/types';
 import {
   useGetDashboardOverviewQuery,
+  useGetRecentOrdersQuery,
   type DashboardOverview,
 } from '@/redux/features/dashboard/dashboardApi';
 import {
@@ -87,14 +87,38 @@ const KPI_CARDS: KpiCard[] = [
   },
 ];
 
+const DEFAULT_BADGE = 'bg-slate-800 text-slate-300 border-slate-700';
+
+const STATUS_BADGE: Record<OrderStatus, string> = {
+  'Pending Confirmation': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  Processing: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+  Shipped: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+  Delivered: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  Cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+};
+
+const PAYMENT_BADGE: Record<PaymentStatus, string> = {
+  Unpaid: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  Paid: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  Refunded: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+};
+
+function Badge({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${className}`}>
+      {children}
+    </span>
+  );
+}
+
 export default function DashboardPage() {
-  const { orders } = useAdmin();
   const { data: overview, isLoading, isError, refetch } = useGetDashboardOverviewQuery();
-
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-
-  // Recent 5 orders
-  const recentOrders = orders.slice(0, 5);
+  const {
+    data: recentOrders = [],
+    isLoading: recentLoading,
+    isError: recentError,
+    refetch: refetchRecent,
+  } = useGetRecentOrdersQuery();
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -207,95 +231,96 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                  <th className="pb-3 font-semibold">Order</th>
-                  <th className="pb-3 font-semibold">Customer</th>
-                  <th className="pb-3 font-semibold">Robots</th>
-                  <th className="pb-3 font-semibold">Total</th>
-                  <th className="pb-3 font-semibold">Status</th>
-                  <th className="pb-3 font-semibold text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {recentOrders.map((order) => {
-                  let statusBadge = (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                      {order.status}
-                    </span>
-                  );
-
-                  if (order.status === 'Pending Confirmation') {
-                    statusBadge = (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        Pending
-                      </span>
-                    );
-                  } else if (order.status === 'Processing') {
-                    statusBadge = (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                        Processing
-                      </span>
-                    );
-                  } else if (order.status === 'Shipped') {
-                    statusBadge = (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                        Shipped
-                      </span>
-                    );
-                  } else if (order.status === 'Delivered') {
-                    statusBadge = (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        Delivered
-                      </span>
-                    );
-                  }
-
-                  return (
-                    <tr
-                      key={order.orderNumber}
-                      className="hover:bg-slate-900/40 transition-colors"
-                    >
-                      <td className="py-3 font-mono font-bold text-slate-200">
-                        {order.orderNumber}
-                      </td>
-                      <td className="py-3">
-                        <div className="font-semibold text-white">{order.customer.fullName}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">
-                          {order.customer.phone}
+          {recentError ? (
+            <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+              <AlertTriangle className="w-6 h-6 text-rose-400" />
+              <p className="text-sm text-slate-300">Could not load recent orders</p>
+              <button
+                onClick={() => refetchRecent()}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Retry
+              </button>
+            </div>
+          ) : recentLoading ? (
+            <div className="py-10 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+            </div>
+          ) : recentOrders.length === 0 ? (
+            <div className="py-10 flex flex-col items-center justify-center gap-2 text-center">
+              <ShoppingBag className="w-6 h-6 text-slate-600" />
+              <p className="text-sm text-slate-400">No orders yet</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
+                    <th className="pb-3 pr-4 font-semibold">Order</th>
+                    <th className="pb-3 pr-4 font-semibold">Customer</th>
+                    <th className="pb-3 pr-4 font-semibold">Robots</th>
+                    <th className="pb-3 pr-4 font-semibold">Total</th>
+                    <th className="pb-3 pr-4 font-semibold">Status</th>
+                    <th className="pb-3 pr-4 font-semibold">Payment</th>
+                    <th className="pb-3 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {recentOrders.map((order) => (
+                    <tr key={order._id} className="hover:bg-slate-900/40 transition-colors">
+                      <td className="py-3 pr-4">
+                        <div className="font-mono font-bold text-slate-200 whitespace-nowrap">
+                          {order.orderNumber}
+                        </div>
+                        <div className="text-[11px] text-slate-500 whitespace-nowrap">
+                          {formatBDDateTime(order.createdAt)}
                         </div>
                       </td>
-                      <td className="py-3 text-slate-300">
-                        {order.items.map((i) => i.productName).join(', ')}
+                      <td className="py-3 pr-4">
+                        <div className="font-semibold text-white">{order.customer.fullName}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{order.customer.phone}</div>
                       </td>
-                      <td className="py-3 font-mono font-bold text-emerald-400">
-                        ৳{order.totalAmount}
+                      <td className="py-3 pr-4 text-slate-300">
+                        {order.items.length > 0
+                          ? order.items.map((i) => (
+                              <div key={i.productId}>
+                                {i.name}
+                                {i.quantity > 1 && (
+                                  <span className="ml-1 text-slate-500 font-mono">×{i.quantity}</span>
+                                )}
+                              </div>
+                            ))
+                          : order.robots}
                       </td>
-                      <td className="py-3">{statusBadge}</td>
+                      <td className="py-3 pr-4 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                        ৳{order.totalAmount.toLocaleString()}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <Badge className={STATUS_BADGE[order.status] ?? DEFAULT_BADGE}>
+                          {order.status === 'Pending Confirmation' ? 'Pending' : order.status}
+                        </Badge>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <Badge className={PAYMENT_BADGE[order.paymentStatus] ?? DEFAULT_BADGE}>
+                          {order.paymentStatus}
+                        </Badge>
+                      </td>
                       <td className="py-3 text-right">
-                        <button
-                          onClick={() => setSelectedOrder(order)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
+                        <Link
+                          href="/orders"
+                          className="inline-block px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors"
                         >
                           Details
-                        </button>
+                        </Link>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Order Details Modal */}
-      <OrderDetailsModal
-        order={selectedOrder}
-        onClose={() => setSelectedOrder(null)}
-      />
     </div>
   );
 }

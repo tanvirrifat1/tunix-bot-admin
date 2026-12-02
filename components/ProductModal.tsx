@@ -1,10 +1,43 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Product } from '@/lib/types';
 import { useAdmin } from '@/context/AdminContext';
-import { X, Plus, Trash2, Check, Bot } from 'lucide-react';
+import {
+  useCreateProductMutation,
+  useUpdateProductMutation,
+  getApiErrorMessage,
+  type ProductPayload,
+} from '@/redux/features/product/productApi';
+import { X, Plus, Trash2, Check, Bot, Loader2 } from 'lucide-react';
 import ImageUpload from './ImageUpload';
+
+const EMPTY_PRODUCT: Omit<Product, 'id'> = {
+  name: '',
+  slug: '',
+  tagline: '',
+  price: 0,
+  originalPrice: undefined,
+  inStock: true,
+  stockCount: 0,
+  badge: '',
+  rating: 0,
+  reviewCount: 0,
+  image: '',
+  additionalImages: [],
+  features: [],
+  description: '',
+  technicalSpecs: {
+    display: '',
+    battery: '',
+    sensors: [],
+    connectivity: '',
+    dimensions: '',
+    weight: '',
+    materials: '',
+  },
+  inTheBox: [],
+};
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -17,37 +50,43 @@ export default function ProductModal({
   onClose,
   productToEdit,
 }: ProductModalProps) {
-  const { addProduct, updateProduct } = useAdmin();
+  const { showToast } = useAdmin();
+  const [createProduct, { isLoading: isCreatingProduct }] = useCreateProductMutation();
+  const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
+  const isCreating = isCreatingProduct || isUpdating;
 
-  const [formData, setFormData] = useState<Omit<Product, 'id'>>({
-    name: '',
-    slug: '',
-    tagline: '',
-    price: 149,
-    originalPrice: undefined,
-    inStock: true,
-    stockCount: 15,
-    badge: 'New Arrival',
-    rating: 4.9,
-    reviewCount: 12,
-    image: '/images/products/vector-x1.jpg',
-    additionalImages: ['/images/products/vector-x1.jpg', '/images/hero/hero-banner.jpg'],
-    features: ['Autonomous AI Edge Navigation', 'Animated OLED display', 'Voice & Gesture Recognition'],
-    description: '',
-    technicalSpecs: {
-      display: '1.8" Curved OLED Screen',
-      battery: 'Rechargeable Li-Ion (3 hrs continuous)',
-      sensors: ['4x IR Cliff Sensors', 'Optical AI Camera', 'Touch Head Sensor'],
-      connectivity: 'Wi-Fi 2.4GHz & Bluetooth 5.0 LE',
-      dimensions: '99 x 71 x 69 mm',
-      weight: '180g',
-      materials: 'Anodized Matte Polymer & Silicone',
-    },
-    inTheBox: ['Robot Companion Unit', 'Charging Dock', 'USB-C Cable', 'Quick Start Guide'],
-  });
+  // The parent remounts this modal on every open, so state is initialised from props here
+  const [formData, setFormData] = useState<Omit<Product, 'id'>>(() =>
+    productToEdit
+      ? {
+          name: productToEdit.name,
+          slug: productToEdit.slug,
+          tagline: productToEdit.tagline,
+          price: productToEdit.price,
+          originalPrice: productToEdit.originalPrice,
+          inStock: productToEdit.inStock,
+          stockCount: productToEdit.stockCount,
+          badge: productToEdit.badge || '',
+          rating: productToEdit.rating,
+          reviewCount: productToEdit.reviewCount,
+          image: productToEdit.image,
+          additionalImages: productToEdit.additionalImages ?? [],
+          features: productToEdit.features || [],
+          description: productToEdit.description,
+          technicalSpecs: productToEdit.technicalSpecs || EMPTY_PRODUCT.technicalSpecs,
+          inTheBox: productToEdit.inTheBox || [],
+        }
+      : EMPTY_PRODUCT
+  );
 
   const [featureInput, setFeatureInput] = useState('');
   const [inTheBoxInput, setInTheBoxInput] = useState('');
+  const [sensorsInput, setSensorsInput] = useState(() =>
+    (productToEdit?.technicalSpecs?.sensors ?? []).join(', ')
+  );
+  const [formError, setFormError] = useState<string | null>(null);
+  // blob: preview URL -> picked File, so the gallery order decides upload order
+  const localFiles = useRef(new Map<string, File>());
 
   // Sample preset images for quick selection
   const presetImages = [
@@ -60,64 +99,11 @@ export default function ProductModal({
     { label: 'Hero Banner', path: '/images/hero/hero-banner.jpg' },
   ];
 
+  // Revoke blob: previews when the modal unmounts (it remounts on every open)
   useEffect(() => {
-    if (productToEdit) {
-      setFormData({
-        name: productToEdit.name,
-        slug: productToEdit.slug,
-        tagline: productToEdit.tagline,
-        price: productToEdit.price,
-        originalPrice: productToEdit.originalPrice,
-        inStock: productToEdit.inStock,
-        stockCount: productToEdit.stockCount,
-        badge: productToEdit.badge || '',
-        rating: productToEdit.rating || 5.0,
-        reviewCount: productToEdit.reviewCount || 1,
-        image: productToEdit.image,
-        additionalImages: productToEdit.additionalImages || [productToEdit.image],
-        features: productToEdit.features || [],
-        description: productToEdit.description,
-        technicalSpecs: productToEdit.technicalSpecs || {
-          display: '',
-          battery: '',
-          sensors: [],
-          connectivity: '',
-          dimensions: '',
-          weight: '',
-          materials: '',
-        },
-        inTheBox: productToEdit.inTheBox || [],
-      });
-    } else {
-      // Default reset
-      setFormData({
-        name: '',
-        slug: '',
-        tagline: '',
-        price: 149,
-        originalPrice: undefined,
-        inStock: true,
-        stockCount: 20,
-        badge: 'New Release',
-        rating: 4.9,
-        reviewCount: 1,
-        image: '/images/products/vector-x1.jpg',
-        additionalImages: ['/images/products/vector-x1.jpg'],
-        features: ['Autonomous desk navigation', 'Capacitive touch reactions', 'OLED animated facial expressions'],
-        description: 'Next-generation smart desk robot designed for companionship, productivity sprints, and ambient joy.',
-        technicalSpecs: {
-          display: '1.8" Emerald Curved OLED',
-          battery: 'Li-Ion 1200 mAh',
-          sensors: ['IR Cliff Sensors', 'Optical AI Camera'],
-          connectivity: 'Wi-Fi & Bluetooth LE',
-          dimensions: '99 mm x 71 mm x 69 mm',
-          weight: '190g',
-          materials: 'Matte ABS Polymer, Silicone Treads',
-        },
-        inTheBox: ['Robot Companion', 'Magnetic Charging Station', 'Braided USB-C Cable', 'Owner Manual'],
-      });
-    }
-  }, [productToEdit, isOpen]);
+    const files = localFiles.current;
+    return () => files.forEach((_, url) => URL.revokeObjectURL(url));
+  }, []);
 
   if (!isOpen) return null;
 
@@ -162,17 +148,77 @@ export default function ProductModal({
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) return;
+    setFormError(null);
 
-    if (productToEdit) {
-      updateProduct(productToEdit.id, formData);
-    } else {
-      addProduct(formData);
+    const sensors = sensorsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const technicalSpecs = { ...formData.technicalSpecs, sensors };
+
+    if (!formData.name.trim()) return setFormError('Product name is required.');
+    if (!formData.slug.trim()) return setFormError('Slug is required.');
+    if (formData.price <= 0) return setFormError('Selling price must be greater than 0.');
+
+    // Cover first, then gallery, exactly as arranged in the media grid
+    const gallery = [formData.image, ...(formData.additionalImages ?? [])].filter(Boolean);
+    if (gallery.length === 0) return setFormError('Add at least one product image.');
+    const images = gallery
+      .map((url) => localFiles.current.get(url))
+      .filter((f): f is File => Boolean(f));
+
+    const data: ProductPayload = {
+      name: formData.name.trim(),
+      slug: formData.slug.trim(),
+      tagline: formData.tagline.trim(),
+      description: formData.description.trim(),
+      price: formData.price,
+      ...(formData.originalPrice ? { originalPrice: formData.originalPrice } : {}),
+      inStock: formData.stockCount > 0 && formData.inStock,
+      stockCount: formData.stockCount,
+      ...(formData.badge?.trim() ? { badge: formData.badge.trim() } : {}),
+      features: formData.features,
+      technicalSpecs,
+      inTheBox: formData.inTheBox,
+    };
+
+    try {
+      if (productToEdit) {
+        // Existing server images the admin deleted from the gallery
+        const originalImages = [productToEdit.image, ...(productToEdit.additionalImages ?? [])].filter(
+          Boolean
+        );
+        const removeImages = originalImages.filter((url) => !gallery.includes(url));
+        const updated = await updateProduct({
+          id: productToEdit.id,
+          // On update an emptied badge must be sent so it is cleared
+          data: { ...data, badge: formData.badge?.trim() ?? '' },
+          images,
+          removeImages,
+        }).unwrap();
+        showToast(`Product "${updated.name}" updated successfully!`, 'success');
+      } else {
+        const created = await createProduct({ data, images }).unwrap();
+        showToast(`Product "${created.name}" published successfully!`, 'success');
+      }
+      onClose();
+    } catch (err) {
+      const message = getApiErrorMessage(
+        err,
+        productToEdit ? 'Could not update product.' : 'Could not create product.'
+      );
+      setFormError(message);
+      showToast(message, 'error');
     }
-    onClose();
   };
+
+  const setSpec = (key: keyof Product['technicalSpecs'], value: string) =>
+    setFormData((prev) => ({
+      ...prev,
+      technicalSpecs: { ...prev.technicalSpecs, [key]: value },
+    }));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto">
@@ -219,6 +265,25 @@ export default function ProductModal({
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              URL Slug * <span className="text-slate-500 font-normal">(auto-filled from name)</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.slug}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
+                })
+              }
+              placeholder="vector-x2-cyber-scout"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 font-mono focus:outline-none focus:border-cyan-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
               Tagline (Headline summary)
             </label>
             <input
@@ -252,7 +317,8 @@ export default function ProductModal({
               <input
                 type="number"
                 min="0"
-                value={formData.stockCount}
+                value={formData.stockCount || ''}
+                placeholder="e.g. 50"
                 onChange={(e) =>
                   setFormData({
                     ...formData,
@@ -260,7 +326,7 @@ export default function ProductModal({
                     inStock: parseInt(e.target.value) > 0,
                   })
                 }
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 font-mono"
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500 font-mono"
               />
             </div>
           </div>
@@ -275,9 +341,10 @@ export default function ProductModal({
                 type="number"
                 required
                 min="0"
-                value={formData.price}
+                value={formData.price || ''}
+                placeholder="e.g. 4999"
                 onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-500 font-mono"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base font-bold text-white placeholder:text-slate-600 placeholder:font-normal focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
 
@@ -312,6 +379,10 @@ export default function ProductModal({
               setFormData((prev) => ({ ...prev, additionalImages: urls }))
             }
             presetImages={presetImages}
+            uploadOnly
+            onLocalFilesAdded={(entries) =>
+              entries.forEach(({ url, file }) => localFiles.current.set(url, file))
+            }
           />
 
           {/* Description */}
@@ -381,68 +452,37 @@ export default function ProductModal({
               Technical Specifications
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <span className="text-slate-400 mb-1 block">Display:</span>
+              {(
+                [
+                  ['display', 'Display', '1.43 inch AMOLED, 466x466'],
+                  ['battery', 'Battery', '300mAh, up to 7 days'],
+                  ['connectivity', 'Connectivity', 'Bluetooth 5.3'],
+                  ['dimensions', 'Dimensions', '46 x 46 x 11 mm'],
+                  ['weight', 'Weight', '42g'],
+                  ['materials', 'Materials', 'Aluminium alloy case, silicone strap'],
+                ] as const
+              ).map(([key, label, placeholder]) => (
+                <div key={key}>
+                  <span className="text-slate-400 mb-1 block">{label}:</span>
+                  <input
+                    type="text"
+                    value={formData.technicalSpecs[key]}
+                    onChange={(e) => setSpec(key, e.target.value)}
+                    placeholder={placeholder}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+              ))}
+              <div className="sm:col-span-2">
+                <span className="text-slate-400 mb-1 block">
+                  Sensors: <span className="text-slate-500">(comma separated)</span>
+                </span>
                 <input
                   type="text"
-                  value={formData.technicalSpecs.display}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      technicalSpecs: { ...formData.technicalSpecs, display: e.target.value },
-                    })
-                  }
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200"
-                />
-              </div>
-              <div>
-                <span className="text-slate-400 mb-1 block">Battery:</span>
-                <input
-                  type="text"
-                  value={formData.technicalSpecs.battery}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      technicalSpecs: { ...formData.technicalSpecs, battery: e.target.value },
-                    })
-                  }
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200"
-                />
-              </div>
-              <div>
-                <span className="text-slate-400 mb-1 block">Connectivity:</span>
-                <input
-                  type="text"
-                  value={formData.technicalSpecs.connectivity}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      technicalSpecs: { ...formData.technicalSpecs, connectivity: e.target.value },
-                    })
-                  }
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200"
-                />
-              </div>
-              <div>
-                <span className="text-slate-400 mb-1 block">Dimensions & Weight:</span>
-                <input
-                  type="text"
-                  value={`${formData.technicalSpecs.dimensions} | ${formData.technicalSpecs.weight}`}
-                  onChange={(e) => {
-                    const parts = e.target.value.split('|');
-                    setFormData({
-                      ...formData,
-                      technicalSpecs: {
-                        ...formData,
-                        technicalSpecs: {
-                          ...formData.technicalSpecs,
-                          dimensions: parts[0]?.trim() || '',
-                          weight: parts[1]?.trim() || '',
-                        },
-                      }.technicalSpecs,
-                    });
-                  }}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200"
+                  value={sensorsInput}
+                  onChange={(e) => setSensorsInput(e.target.value)}
+                  placeholder="Heart Rate, SpO2, Accelerometer, Gyroscope, GPS"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -495,21 +535,37 @@ export default function ProductModal({
           </div>
         </form>
 
+        {formError && (
+          <div className="mt-3 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            {formError}
+          </div>
+        )}
+
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-3 pt-4 mt-3 border-t border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900 text-sm font-semibold transition-colors cursor-pointer"
+            disabled={isCreating}
+            className="px-5 py-2.5 rounded-xl border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all cursor-pointer flex items-center gap-2"
+            disabled={isCreating}
+            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Check className="w-4 h-4" />
-            <span>{productToEdit ? 'Save Changes' : 'Publish Product'}</span>
+            {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            <span>
+              {isCreating
+                ? productToEdit
+                  ? 'Saving…'
+                  : 'Publishing…'
+                : productToEdit
+                  ? 'Save Changes'
+                  : 'Publish Product'}
+            </span>
           </button>
         </div>
       </div>

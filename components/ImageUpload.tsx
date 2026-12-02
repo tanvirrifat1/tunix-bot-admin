@@ -29,6 +29,13 @@ interface ImageUploadProps {
   presetImages?: PresetImage[];
   label?: string;
   helperText?: string;
+  /**
+   * Keep picked files in the browser instead of uploading them. Each file gets a
+   * blob: preview URL that is reported here so the parent can send the File later.
+   */
+  onLocalFilesAdded?: (entries: { url: string; file: File }[]) => void;
+  /** Hide the Presets and URL tabs (e.g. when the API only accepts uploaded files) */
+  uploadOnly?: boolean;
 }
 
 export default function ImageUpload({
@@ -39,6 +46,8 @@ export default function ImageUpload({
   presetImages = [],
   label = 'Product Media & Images',
   helperText = 'Upload single or multiple images (PNG, JPG, WEBP, GIF, SVG). You can select multiple files at once.',
+  onLocalFilesAdded,
+  uploadOnly = false,
 }: ImageUploadProps) {
   const [activeTab, setActiveTab] = useState<'upload' | 'presets' | 'url'>('upload');
   const [isDragging, setIsDragging] = useState(false);
@@ -83,6 +92,15 @@ export default function ImageUpload({
     }
 
     setUploadError(null);
+
+    if (onLocalFilesAdded) {
+      const entries = validFiles.map((file) => ({ url: URL.createObjectURL(file), file }));
+      onLocalFilesAdded(entries);
+      applyNewUploadedImages(entries.map((e) => e.url));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setIsUploading(true);
     setUploadingCount(validFiles.length);
 
@@ -296,6 +314,7 @@ export default function ImageUpload({
         </div>
 
         {/* Navigation Tabs */}
+        {!uploadOnly && (
         <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 self-start sm:self-auto">
           <button
             type="button"
@@ -336,6 +355,7 @@ export default function ImageUpload({
             <span>URL / Path</span>
           </button>
         </div>
+        )}
       </div>
 
       {/* Hidden File Input with multiple attribute */}
@@ -564,7 +584,7 @@ export default function ImageUpload({
                   {/* Card Footer Controls */}
                   <div className="p-2 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between gap-1 text-[11px]">
                     <span className="font-mono text-slate-400 truncate max-w-[90px]" title={imgUrl}>
-                      {imgUrl.split('/').pop() || imgUrl}
+                      {imgUrl.startsWith('blob:') ? 'New upload' : imgUrl.split('/').pop() || imgUrl}
                     </span>
 
                     {!isPrimary ? (

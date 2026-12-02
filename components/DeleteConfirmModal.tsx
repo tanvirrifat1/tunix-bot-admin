@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { Trash2, AlertTriangle, X, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Trash2, AlertTriangle, X, ShieldAlert, Loader2 } from 'lucide-react';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  /** Return a Promise to keep the modal open (with a spinner) until it settles; it closes only on success */
+  onConfirm: () => void | Promise<unknown>;
   title?: string;
   message?: string;
   itemName?: string;
@@ -32,9 +33,31 @@ export default function DeleteConfirmModal({
   cancelText = 'Cancel',
   warningText = 'This action cannot be undone. It will be permanently removed from your records.',
 }: DeleteConfirmModalProps) {
+  const [isPending, setIsPending] = useState(false);
+  const safeClose = () => {
+    if (!isPending) onClose();
+  };
+
+  const handleConfirm = async () => {
+    const result = onConfirm();
+    if (!(result instanceof Promise)) {
+      onClose();
+      return;
+    }
+    setIsPending(true);
+    try {
+      await result;
+      onClose();
+    } catch {
+      // Caller reports the error; keep the modal open so the user can retry
+    } finally {
+      setIsPending(false);
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isPending) onClose();
     };
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown);
@@ -44,14 +67,14 @@ export default function DeleteConfirmModal({
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isPending]);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       {/* Click outside to close */}
-      <div className="fixed inset-0" onClick={onClose} />
+      <div className="fixed inset-0" onClick={safeClose} />
 
       <div className="relative w-full max-w-md bg-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-rose-950/20 z-10 animate-in zoom-in-95 duration-200 overflow-hidden">
         {/* Ambient red glow behind modal */}
@@ -59,7 +82,8 @@ export default function DeleteConfirmModal({
 
         {/* Close Button */}
         <button
-          onClick={onClose}
+          onClick={safeClose}
+          disabled={isPending}
           className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-slate-800 transition-colors cursor-pointer"
           aria-label="Close modal"
         >
@@ -107,7 +131,7 @@ export default function DeleteConfirmModal({
                   <span className="text-cyan-400 font-mono">{itemCategory}</span>
                 )}
                 {itemPrice !== undefined && (
-                  <span className="text-emerald-400 font-bold font-mono">৳{itemPrice}</span>
+                  <span className="text-emerald-400 font-bold font-mono">৳{itemPrice.toLocaleString()}</span>
                 )}
               </div>
             </div>
@@ -124,7 +148,8 @@ export default function DeleteConfirmModal({
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={safeClose}
+            disabled={isPending}
             className="px-4 py-2.5 rounded-xl border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-900 text-xs font-semibold transition-colors cursor-pointer"
           >
             {cancelText}
@@ -132,14 +157,16 @@ export default function DeleteConfirmModal({
 
           <button
             type="button"
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 text-white font-bold text-xs shadow-lg shadow-rose-500/25 transition-all cursor-pointer flex items-center gap-2"
+            onClick={handleConfirm}
+            disabled={isPending}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 text-white font-bold text-xs shadow-lg shadow-rose-500/25 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>{confirmText}</span>
+            {isPending ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="w-3.5 h-3.5" />
+            )}
+            <span>{isPending ? 'Deleting…' : confirmText}</span>
           </button>
         </div>
       </div>

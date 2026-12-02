@@ -36,6 +36,7 @@ export interface FeatureItem {
   badge?: string;
   glowColor?: string;
   isActive: boolean;
+  createdAt?: string;
 }
 
 export interface OrderItem {
@@ -65,6 +66,8 @@ export type OrderStatus =
 export type PaymentStatus = 'Unpaid' | 'Paid' | 'Refunded';
 
 export interface Order {
+  /** Backend _id (absent on legacy mock orders) */
+  id?: string;
   orderNumber: string;
   createdAt: string;
   status: OrderStatus;
@@ -76,6 +79,8 @@ export interface Order {
   totalAmount: number;
   paymentMethod: string;
   whatsappQueryUrl: string;
+  clientIp?: string;
+  updatedAt?: string;
 }
 
 export interface ProductSale {

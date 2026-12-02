@@ -162,7 +162,7 @@ export default function OrderDetailsModal({
                 <div className="sm:col-span-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
                   <span className="text-amber-400 font-semibold block text-[11px]">Customer Note:</span>
                   <span className="text-slate-300 italic text-[11px]">
-                    "{order.customer.orderNotes}"
+                    &ldquo;{order.customer.orderNotes}&rdquo;
                   </span>
                 </div>
               )}
@@ -181,23 +181,30 @@ export default function OrderDetailsModal({
                   className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800"
                 >
                   <div className="flex items-center gap-3">
-                    <img
-                      src={item.productImage}
-                      alt={item.productName}
-                      className="w-12 h-12 rounded-xl object-cover border border-slate-800 bg-slate-950"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
-                      }}
-                    />
+                    {item.productImage ? (
+                      <img
+                        src={item.productImage}
+                        alt={item.productName}
+                        className="w-12 h-12 rounded-xl object-cover border border-slate-800 bg-slate-950"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center text-slate-600">
+                        <ShoppingBag className="w-5 h-5" />
+                      </div>
+                    )}
                     <div>
                       <p className="text-xs font-bold text-white">{item.productName}</p>
                       <p className="text-[11px] text-slate-400 font-mono">
-                        ৳{item.unitPrice} × {item.quantity} units
+                        ৳{item.unitPrice.toLocaleString()} × {item.quantity}{' '}
+                        {item.quantity === 1 ? 'unit' : 'units'}
                       </p>
                     </div>
                   </div>
                   <span className="text-sm font-bold text-emerald-400 font-mono">
-                    ৳{item.subtotal}
+                    ৳{item.subtotal.toLocaleString()}
                   </span>
                 </div>
               ))}
