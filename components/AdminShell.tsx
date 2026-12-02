@@ -1,24 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import ToastContainer from '@/components/Toast';
 import ProductModal from '@/components/ProductModal';
 import NewOrderModal from '@/components/NewOrderModal';
-import LoginPage from '@/app/login/page';
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isMounted } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isNewOrderOpen, setIsNewOrderOpen] = useState(false);
   const [isNewProductOpen, setIsNewProductOpen] = useState(false);
 
   const isLoginPage = pathname === '/login';
+
+  // Not logged in: send to /login and remember where they were going
+  useEffect(() => {
+    if (isMounted && !isAuthenticated && !isLoginPage) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [isMounted, isAuthenticated, isLoginPage, pathname, router]);
 
   // If on /login page, directly render children (LoginPage)
   if (isLoginPage) {
@@ -30,14 +38,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     );
   }
 
-  // If user is not authenticated, show LoginPage immediately!
-  // Prevents infinite redirects, blank screens, and stuck spinners.
-  if (!isAuthenticated) {
+  // Until the saved session is checked, or while redirecting to /login, render nothing
+  // from the dashboard: no layout, no pages, no data requests.
+  if (!isMounted || !isAuthenticated) {
     return (
-      <>
-        <LoginPage />
-        <ToastContainer />
-      </>
+      <div className="min-h-screen bg-(--background) flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+      </div>
     );
   }
 

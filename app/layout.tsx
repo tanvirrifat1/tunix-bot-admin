@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import StoreProvider from "@/redux/StoreProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { AdminProvider } from "@/context/AdminContext";
 import AdminShell from "@/components/AdminShell";
@@ -25,11 +26,13 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased bg-(--background) text-slate-100">
-        <AuthProvider>
-          <AdminProvider>
-            <AdminShell>{children}</AdminShell>
-          </AdminProvider>
-        </AuthProvider>
+        <StoreProvider>
+          <AuthProvider>
+            <AdminProvider>
+              <AdminShell>{children}</AdminShell>
+            </AdminProvider>
+          </AuthProvider>
+        </StoreProvider>
       </body>
     </html>
   );

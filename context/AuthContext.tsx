@@ -1,7 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useLoginMutation } from '@/redux/features/auth/authApi';
+import {
+  logout as logoutAction,
+  selectAuthHydrated,
+  selectCurrentUser,
+  selectToken,
+  setCredentials,
+} from '@/redux/features/auth/authSlice';
 
 export interface AdminUser {
   id: string;
@@ -21,94 +30,77 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_STORAGE_KEY = 'tunix_admin_auth_user';
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('') || 'A';
+
+// Pulls the backend's `message` out of an RTK Query error, if there is one
+const errorMessageOf = (error: unknown): string => {
+  if (error && typeof error === 'object' && 'data' in error) {
+    const data = (error as { data?: { message?: string } }).data;
+    if (data?.message) return data.message;
+  }
+  if (error && typeof error === 'object' && 'status' in error && error.status === 'FETCH_ERROR') {
+    return 'Cannot reach the API server. Is the backend running?';
+  }
+  return 'Authentication failed. Please verify credentials.';
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AdminUser | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const dispatch = useAppDispatch();
   const router = useRouter();
+  const storedUser = useAppSelector(selectCurrentUser);
+  const token = useAppSelector(selectToken);
+  const [loginRequest] = useLoginMutation();
 
-  // Read auth from localStorage on mount
-  useEffect(() => {
-    setIsMounted(true);
+  // True once StoreProvider has restored any saved session
+  const isMounted = useAppSelector(selectAuthHydrated);
+
+  const user = useMemo<AdminUser | null>(
+    () =>
+      storedUser && {
+        id: storedUser.id,
+        name: storedUser.name,
+        email: storedUser.email,
+        role: storedUser.role,
+        avatarLetter: initialsOf(storedUser.name),
+      },
+    [storedUser]
+  );
+
+  const login = async (email: string, password: string) => {
     try {
-      const stored = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (stored) {
-        setUser(JSON.parse(stored));
+      const { accessToken, user: u } = await loginRequest({
+        email: email.trim().toLowerCase(),
+        password,
+      }).unwrap();
+      if (u.role !== 'ADMIN') {
+        return { success: false, error: 'This account does not have admin access.' };
       }
-    } catch (e) {
-      console.warn('Failed to parse auth from localStorage:', e);
-    }
-  }, []);
-
-  const login = async (
-    emailOrUser: string,
-    password: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    const cleanUser = emailOrUser.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    // Accepted usernames/emails and passwords
-    const validUsers = [
-      'admin',
-      'admin@cocobot.bot',
-      'admin@gmail.com',
-      'rifat',
-      'rifatkhan',
-      'cocobot',
-    ];
-    const validPasswords = [
-      'admin',
-      'admin123',
-      'cocobot2026',
-      '123456',
-      'cocobot',
-    ];
-
-    if (
-      (validUsers.includes(cleanUser) || cleanUser.endsWith('@cocobot.bot')) &&
-      validPasswords.includes(cleanPass)
-    ) {
-      const adminData: AdminUser = {
-        id: 'admin-primary',
-        name: 'Rifat Khan',
-        email: cleanUser.includes('@') ? cleanUser : `${cleanUser}@cocobot.bot`,
-        role: 'Super Administrator',
-        avatarLetter: 'RK',
-      };
-
-      setUser(adminData);
-      try {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(adminData));
-      } catch (e) {
-        console.warn('Failed to save auth to localStorage:', e);
-      }
+      dispatch(
+        setCredentials({
+          token: accessToken,
+          user: { id: u._id, name: u.name, email: u.email, role: u.role },
+        })
+      );
       return { success: true };
+    } catch (error) {
+      return { success: false, error: errorMessageOf(error) };
     }
-
-    return {
-      success: false,
-      error: 'Invalid access credentials. Use admin@cocobot.bot / admin123',
-    };
   };
 
   const logout = () => {
-    setUser(null);
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch (e) {}
+    dispatch(logoutAction());
     router.replace('/login');
   };
 
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        isMounted,
-        login,
-        logout,
-      }}
+      value={{ user, isAuthenticated: Boolean(token), isMounted, login, logout }}
     >
       {children}
     </AuthContext.Provider>

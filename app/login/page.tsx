@@ -13,7 +13,6 @@ import {
   ArrowRight,
   AlertCircle,
   KeyRound,
-  Sparkles,
   Loader2,
   CheckCircle2,
 } from 'lucide-react';
@@ -22,16 +21,18 @@ export default function LoginPage() {
   const { login, isAuthenticated, isMounted } = useAuth();
   const router = useRouter();
 
-  const [username, setUsername] = useState('admin@cocobot.bot');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loginSuccess, setLoginSuccess] = useState(false);
 
+  // Already logged in (or just logged in): go to the page they came from, else the dashboard
   useEffect(() => {
     if (isMounted && isAuthenticated) {
-      router.replace('/');
+      const next = new URLSearchParams(window.location.search).get('next');
+      router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
     }
   }, [isAuthenticated, isMounted, router]);
 
@@ -44,9 +45,6 @@ export default function LoginPage() {
       const result = await login(username, password);
       if (result.success) {
         setLoginSuccess(true);
-        setTimeout(() => {
-          router.replace('/');
-        }, 500);
       } else {
         setErrorMessage(result.error || 'Authentication failed. Please verify credentials.');
       }
@@ -55,12 +53,6 @@ export default function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleFillDemo = () => {
-    setUsername('admin@cocobot.bot');
-    setPassword('admin123');
-    setErrorMessage(null);
   };
 
   return (
@@ -137,7 +129,7 @@ export default function LoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin@cocobot.bot"
+                  placeholder="admin@example.com"
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/70 focus:ring-1 focus:ring-cyan-500/40 font-mono transition-all"
                 />
               </div>
@@ -193,28 +185,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Access Box */}
-          <div className="pt-3 border-t border-slate-800/80">
-            <div className="p-3 rounded-2xl bg-cyan-950/20 border border-cyan-800/30 flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-semibold text-cyan-400 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-cyan-400" /> Demo Credentials:
-                </span>
-                <p className="text-[11px] font-mono text-slate-300 truncate mt-0.5">
-                  admin@cocobot.bot / admin123
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
-              >
-                Auto-fill
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Footer info */}

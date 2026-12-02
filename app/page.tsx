@@ -7,6 +7,10 @@ import SalesCharts from '@/components/SalesCharts';
 import OrderDetailsModal from '@/components/OrderDetailsModal';
 import { Order } from '@/lib/types';
 import {
+  useGetDashboardOverviewQuery,
+  type DashboardOverview,
+} from '@/redux/features/dashboard/dashboardApi';
+import {
   Banknote,
   ShoppingBag,
   Package,
@@ -18,10 +22,74 @@ import {
   Radio,
   Eye,
   Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+  Loader2,
+  type LucideIcon,
 } from 'lucide-react';
 
+interface KpiCard {
+  key: keyof DashboardOverview;
+  label: string;
+  value: (o: DashboardOverview) => string | number;
+  suffix?: string;
+  Icon: LucideIcon;
+  accent: { glow: string; icon: string };
+}
+
+const KPI_CARDS: KpiCard[] = [
+  {
+    key: 'totalRevenue',
+    label: 'Total Store Revenue',
+    value: (o) => `৳${o.totalRevenue.toLocaleString()}`,
+    Icon: Banknote,
+    accent: { glow: 'bg-cyan-500/10', icon: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' },
+  },
+  {
+    key: 'totalOrders',
+    label: 'Total Customer Orders',
+    value: (o) => o.totalOrders.toLocaleString(),
+    Icon: ShoppingBag,
+    accent: { glow: 'bg-emerald-500/10', icon: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+  },
+  {
+    key: 'paidOrders',
+    label: 'Paid Orders',
+    value: (o) => o.paidOrders.toLocaleString(),
+    suffix: 'Payment Received',
+    Icon: CheckCircle2,
+    accent: { glow: 'bg-teal-500/10', icon: 'bg-teal-500/10 text-teal-400 border-teal-500/20' },
+  },
+  {
+    key: 'pendingOrders',
+    label: 'Pending Orders',
+    value: (o) => o.pendingOrders.toLocaleString(),
+    suffix: 'Awaiting Action',
+    Icon: Clock,
+    accent: { glow: 'bg-amber-500/10', icon: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+  },
+  {
+    key: 'totalProducts',
+    label: 'Robot Models',
+    value: (o) => o.totalProducts.toLocaleString(),
+    suffix: 'Active',
+    Icon: Package,
+    accent: { glow: 'bg-indigo-500/10', icon: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' },
+  },
+  {
+    key: 'totalFeatures',
+    label: 'CMS & Features',
+    value: (o) => o.totalFeatures.toLocaleString(),
+    suffix: 'Landing Cards',
+    Icon: Sparkles,
+    accent: { glow: 'bg-purple-500/10', icon: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
+  },
+];
+
 export default function DashboardPage() {
-  const { orders, kpiStats } = useAdmin();
+  const { orders } = useAdmin();
+  const { data: overview, isLoading, isError, refetch } = useGetDashboardOverviewQuery();
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
@@ -64,64 +132,56 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI Cards Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Sales / Revenue */}
-        <div className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/10 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Total Store Revenue</span>
-            <span className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              <Banknote className="w-4 h-4" />
+      {isError ? (
+        <div className="glass-card rounded-2xl p-5 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <AlertTriangle className="w-4 h-4" />
             </span>
+            <div>
+              <p className="text-sm font-semibold text-white">Could not load dashboard overview</p>
+              <p className="text-xs text-slate-400">Check that the API server is running and reachable.</p>
+            </div>
           </div>
-          <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
-            ৳{kpiStats.totalRevenue.toLocaleString()}
-          </p>
+          <button
+            onClick={() => refetch()}
+            className="self-start sm:self-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
         </div>
-
-        {/* Total Orders */}
-        <div className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Total Customer Orders</span>
-            <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <ShoppingBag className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
-            {kpiStats.totalOrders}
-          </p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {KPI_CARDS.map(({ key, label, value, suffix, Icon, accent }) => (
+            <div
+              key={key}
+              className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group"
+            >
+              <div
+                className={`absolute top-0 right-0 w-24 h-24 ${accent.glow} rounded-bl-full pointer-events-none transition-transform group-hover:scale-110`}
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-400">{label}</span>
+                <span className={`p-2 rounded-xl ${accent.icon} border`}>
+                  <Icon className="w-4 h-4" />
+                </span>
+              </div>
+              {isLoading || !overview ? (
+                <div className="h-8 lg:h-9 mt-3 flex items-center">
+                  <Loader2 className="w-6 h-6 text-slate-500 animate-spin" />
+                </div>
+              ) : (
+                <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
+                  {value(overview)}
+                  {suffix && (
+                    <span className="ml-2 text-xs text-slate-400 font-normal">{suffix}</span>
+                  )}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
-
-        {/* Robot Inventory */}
-        <div className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Robot Models</span>
-            <span className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              <Package className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
-            {kpiStats.totalProducts} <span className="text-xs text-slate-400 font-normal">Active</span>
-          </p>
-        </div>
-
-        {/* Landing CMS */}
-        <div className="glass-card rounded-2xl p-5 border border-slate-800 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">CMS & Features</span>
-            <span className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-              <Sparkles className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-2xl lg:text-3xl font-black text-white mt-3 font-mono tracking-tight">
-            {kpiStats.activeFeatures}{' '}
-            <span className="text-xs text-slate-400 font-normal">Landing Cards</span>
-          </p>
-        </div>
-      </div>
+      )}
 
       {/* Daily, Weekly, Monthly, Yearly Sales Progress Section */}
       <section>

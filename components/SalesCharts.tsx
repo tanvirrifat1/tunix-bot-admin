@@ -1,48 +1,58 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAdmin } from '@/context/AdminContext';
 import { formatBDSlotLabel } from '@/lib/time';
+import {
+  useGetSalesProgressQuery,
+  type SalesPeriod,
+} from '@/redux/features/dashboard/dashboardApi';
 import {
   TrendingUp,
   Banknote,
   ShoppingBag,
   Package,
-  Calendar,
   Sparkles,
+  Loader2,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
+const YEAR_FORMAT = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Dhaka' });
+
 export default function SalesCharts() {
-  const { salesData } = useAdmin();
-  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
+  const [period, setPeriod] = useState<SalesPeriod>('weekly');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const currentDataset = salesData[period];
+  const { data, isFetching, isError, refetch } = useGetSalesProgressQuery(period);
+  // Hide the previous period's numbers while the newly selected one loads
+  const sales = data?.period === period ? data : undefined;
+  const isLoading = !sales && !isError;
 
-  const totalRevenue = currentDataset.reduce((sum, item) => sum + item.revenue, 0);
-  const totalOrders = currentDataset.reduce((sum, item) => sum + item.orders, 0);
-  const totalUnits = currentDataset.reduce((sum, item) => sum + item.units, 0);
-  const avgOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
-
-  const maxRevenue = Math.max(...currentDataset.map((d) => d.revenue), 100);
+  const chart = sales?.chart ?? [];
+  const summary = sales?.summary;
+  const maxAmount = Math.max(...chart.map((d) => d.amount ?? 0), 1);
+  // Daily (24 bars) and monthly (28-31 bars) would crowd the x-axis, so label every Nth bar
+  const labelStep = Math.ceil(chart.length / 12);
+  const rangeStart = sales ? new Date(sales.range.from) : new Date();
 
   // Labels and descriptions
   const periodMeta = {
     daily: {
-      title: 'Daily Sales Progress (Today 24h)',
-      subtitle: 'Real-time telemetry of hourly order velocities and cash flow',
+      title: 'Daily Sales Progress (Today, 24h)',
+      subtitle: 'Hour-by-hour order volume and cash flow for today',
     },
     weekly: {
       title: 'Weekly Sales Progress (Last 7 Days)',
       subtitle: 'Day-by-day distribution of high-conversion robot purchases',
     },
     monthly: {
-      title: 'Monthly Sales Progress (Annual Run)',
-      subtitle: 'Month-on-month revenue acceleration and forecasted quarters',
+      title: 'Monthly Sales Progress (This Month)',
+      subtitle: `Day-by-day revenue for ${MONTH_FORMAT.format(rangeStart)}`,
     },
     yearly: {
-      title: 'Yearly Sales Progress (Historical & Projected)',
-      subtitle: 'Long-term enterprise growth trajectory for Zovion Tech ecosystem',
+      title: 'Yearly Sales Progress (This Year)',
+      subtitle: `Month-by-month revenue for ${YEAR_FORMAT.format(rangeStart)}`,
     },
   }[period];
 
@@ -97,7 +107,7 @@ export default function SalesCharts() {
             Total Revenue
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            ৳{totalRevenue.toLocaleString()}
+            {summary ? `৳${summary.totalRevenue.toLocaleString()}` : <StatSpinner />}
           </p>
         </div>
 
@@ -107,17 +117,17 @@ export default function SalesCharts() {
             Orders Count
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {totalOrders.toLocaleString()}
+            {summary ? summary.ordersCount.toLocaleString() : <StatSpinner />}
           </p>
         </div>
 
         <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
             <Package className="w-3.5 h-3.5 text-indigo-400" />
-            Units Dispatched
+            Delivered Orders
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            {totalUnits.toLocaleString()}
+            {summary ? (summary.deliveredOrders ?? 0).toLocaleString() : <StatSpinner />}
           </p>
         </div>
 
@@ -127,13 +137,29 @@ export default function SalesCharts() {
             Avg Order Value
           </span>
           <p className="text-xl font-black text-white mt-1 font-mono tracking-tight">
-            ৳{avgOrderValue}
+            {summary ? `৳${Math.round(summary.avgOrderValue).toLocaleString()}` : <StatSpinner />}
           </p>
         </div>
       </div>
 
       {/* Interactive Bar & Chart Visualizer */}
-      <div className="pt-2">
+      {isError && !sales ? (
+        <div className="h-64 flex flex-col items-center justify-center gap-3 text-center">
+          <AlertTriangle className="w-6 h-6 text-rose-400" />
+          <p className="text-sm text-slate-300">Could not load sales data</p>
+          <button
+            onClick={() => refetch()}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
+        </div>
+      ) : isLoading ? (
+        <div className="h-64 flex items-center justify-center">
+          <Loader2 className="w-7 h-7 text-cyan-400 animate-spin" />
+        </div>
+      ) : (
+      <div className={`pt-2 transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
         <div className="h-64 flex items-end gap-2 sm:gap-3 px-2 border-b border-slate-800/60 relative">
           {/* Subtle horizontal grid lines */}
           <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-10">
@@ -143,13 +169,16 @@ export default function SalesCharts() {
             <div className="border-b border-white w-full" />
           </div>
 
-          {currentDataset.map((item, index) => {
-            const heightPercent = Math.max(12, Math.round((item.revenue / maxRevenue) * 100));
+          {chart.map((item, index) => {
+            // Empty slots get a thin stub so the bar is still hoverable
+            const amount = item.amount ?? 0;
+            const heightPercent =
+              amount > 0 ? Math.max(4, Math.round((amount / maxAmount) * 100)) : 1.5;
             const isHovered = hoveredIndex === index;
 
             return (
               <div
-                key={item.label}
+                key={item.key}
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
                 className="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer relative"
@@ -159,10 +188,10 @@ export default function SalesCharts() {
                   <div className="absolute bottom-full mb-3 z-20 px-3 py-2 bg-slate-900/95 border border-cyan-500/40 rounded-xl shadow-xl backdrop-blur-md text-center pointer-events-none whitespace-nowrap animate-in fade-in zoom-in-95">
                     <p className="text-[11px] font-bold text-cyan-300">{formatBDSlotLabel(item.label)}</p>
                     <p className="text-sm font-black text-white font-mono mt-0.5">
-                      ৳{item.revenue.toLocaleString()}
+                      ৳{amount.toLocaleString()}
                     </p>
                     <p className="text-[10px] text-slate-400">
-                      {item.orders} Orders • {item.units} Units
+                      {item.orders} {item.orders === 1 ? 'Order' : 'Orders'}
                     </p>
                   </div>
                 )}
@@ -185,19 +214,24 @@ export default function SalesCharts() {
 
         {/* X-axis labels */}
         <div className="flex gap-2 sm:gap-3 px-2 pt-2.5">
-          {currentDataset.map((item, index) => (
+          {chart.map((item, index) => (
             <div
-              key={item.label}
+              key={item.key}
               className={`flex-1 text-center text-[10px] sm:text-xs truncate transition-colors ${
                 hoveredIndex === index ? 'text-cyan-400 font-bold' : 'text-slate-400'
               }`}
             >
-              {formatBDSlotLabel(item.label)}
+              {index % labelStep === 0 || hoveredIndex === index ? formatBDSlotLabel(item.label) : ' '}
             </div>
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }
 
+
+function StatSpinner() {
+  return <Loader2 className="w-5 h-5 my-0.5 text-slate-500 animate-spin" />;
+}
