@@ -3,8 +3,15 @@
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { OrderItem } from '@/lib/types';
+import { useCreateOrderMutation } from '@/redux/features/order/orderApi';
+import {
+  getApiErrorMessage,
+  useGetAllProductsQuery,
+} from '@/redux/features/product/productApi';
 import {
   X,
+  Loader2,
+  AlertTriangle,
   ShoppingBag,
   Plus,
   Minus,
@@ -22,7 +29,16 @@ interface NewOrderModalProps {
 }
 
 export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
-  const { products, createOrder } = useAdmin();
+  const { showToast } = useAdmin();
+  const [createOrder, { isLoading: isSubmitting }] = useCreateOrderMutation();
+
+  // Orders must reference real backend product ids, so pick from the API catalogue
+  const { data: productData, isLoading: isLoadingProducts } = useGetAllProductsQuery(
+    { page: 1, limit: 100 },
+    { skip: !isOpen }
+  );
+  const products = productData?.products ?? [];
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Customer form state
   const [fullName, setFullName] = useState('');
@@ -33,22 +49,28 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
 
   // Selected items state
   const [selectedItems, setSelectedItems] = useState<OrderItem[]>([]);
-  const [productToAddId, setProductToAddId] = useState(products[0]?.id || '');
+  const [productToAddId, setProductToAddId] = useState('');
   const [shippingFee, setShippingFee] = useState<number>(60);
-  const [paymentMethod, setPaymentMethod] = useState<string>('Cash on Delivery');
+  const paymentMethod = 'Cash on Delivery';
 
   if (!isOpen) return null;
 
+  // Products arrive after mount, so fall back to the first one until the admin picks
+  const activeProductId = productToAddId || products[0]?.id || '';
+
   const handleAddItem = () => {
-    const product = products.find((p) => p.id === productToAddId);
+    const product = products.find((p) => p.id === activeProductId);
     if (!product) return;
 
-    const existingIndex = selectedItems.findIndex((item) => item.productId === product.id);
-    if (existingIndex > -1) {
-      const updated = [...selectedItems];
-      updated[existingIndex].quantity += 1;
-      updated[existingIndex].subtotal = updated[existingIndex].quantity * updated[existingIndex].unitPrice;
-      setSelectedItems(updated);
+    const existing = selectedItems.find((item) => item.productId === product.id);
+    if (existing) {
+      setSelectedItems(
+        selectedItems.map((item) =>
+          item.productId === product.id
+            ? { ...item, quantity: item.quantity + 1, subtotal: (item.quantity + 1) * item.unitPrice }
+            : item
+        )
+      );
     } else {
       setSelectedItems([
         ...selectedItems,
@@ -90,40 +112,48 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
   const subtotal = selectedItems.reduce((sum, item) => sum + item.subtotal, 0);
   const totalAmount = subtotal + (selectedItems.length > 0 ? shippingFee : 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!fullName.trim() || !phone.trim() || !deliveryAddress.trim()) {
-      alert('Please fill in customer name, phone number, and delivery address.');
+      setFormError('Please fill in customer name, phone number, and delivery address.');
       return;
     }
     if (selectedItems.length === 0) {
-      alert('Please add at least one robot to the order.');
+      setFormError('Please add at least one robot to the order.');
       return;
     }
+    setFormError(null);
 
-    createOrder({
-      customer: {
-        fullName,
-        phone,
-        deliveryAddress,
-        email: email || undefined,
-        orderNotes: orderNotes || undefined,
-      },
-      items: selectedItems,
-      subtotal,
-      shippingFee,
-      totalAmount,
-      paymentMethod,
-    });
+    try {
+      const created = await createOrder({
+        customer: {
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          deliveryAddress: deliveryAddress.trim(),
+          ...(email.trim() ? { email: email.trim() } : {}),
+          ...(orderNotes.trim() ? { orderNotes: orderNotes.trim() } : {}),
+        },
+        items: selectedItems.map((i) => ({ product: i.productId, quantity: i.quantity })),
+        paymentMethod,
+        shippingFee,
+      }).unwrap();
 
-    // Reset form
-    setFullName('');
-    setPhone('');
-    setDeliveryAddress('');
-    setEmail('');
-    setOrderNotes('');
-    setSelectedItems([]);
-    onClose();
+      showToast(`Order #${created.orderNumber} placed successfully!`, 'success');
+
+      // Reset form
+      setFullName('');
+      setPhone('');
+      setDeliveryAddress('');
+      setEmail('');
+      setOrderNotes('');
+      setSelectedItems([]);
+      onClose();
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Could not create order.');
+      setFormError(message);
+      showToast(message, 'error');
+    }
   };
 
   return (
@@ -237,10 +267,15 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               <select
-                value={productToAddId}
+                value={activeProductId}
                 onChange={(e) => setProductToAddId(e.target.value)}
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+                disabled={isLoadingProducts || products.length === 0}
+                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 disabled:opacity-50"
               >
+                {isLoadingProducts && <option value="">Loading products…</option>}
+                {!isLoadingProducts && products.length === 0 && (
+                  <option value="">No products available</option>
+                )}
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} — ৳{p.price} ({p.inStock ? `${p.stockCount} in stock` : 'Out of stock'})
@@ -344,15 +379,10 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Payment Method
               </label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
-              >
-                <option value="Cash on Delivery">Cash on Delivery (COD)</option>
-                <option value="Mobile Banking (bKash/Nagad)">bKash / Nagad / Rocket</option>
-                <option value="Bank Wire">Direct Bank Transfer</option>
-              </select>
+              {/* Only Cash on Delivery is supported */}
+              <div className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                Cash on Delivery (COD)
+              </div>
             </div>
 
             <div className="sm:col-span-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
@@ -366,11 +396,19 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
           </div>
         </form>
 
+        {formError && (
+          <div className="flex items-start gap-2 p-3 mb-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{formError}</span>
+          </div>
+        )}
+
         {/* Footer Actions */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             className="px-4 py-2 rounded-xl border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900 text-xs font-semibold"
           >
             Cancel
@@ -378,10 +416,11 @@ export default function NewOrderModal({ isOpen, onClose }: NewOrderModalProps) {
           <button
             type="button"
             onClick={handleSubmit}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Check className="w-4 h-4" />
-            <span>Confirm & Dispatch Order</span>
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            <span>{isSubmitting ? 'Placing Order…' : 'Confirm & Dispatch Order'}</span>
           </button>
         </div>
       </div>

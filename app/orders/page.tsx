@@ -7,7 +7,12 @@ import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import OrderDetailsModal from '@/components/OrderDetailsModal';
 import NewOrderModal from '@/components/NewOrderModal';
 import DeleteConfirmModal from '@/components/DeleteConfirmModal';
-import { useGetAllOrdersQuery } from '@/redux/features/order/orderApi';
+import {
+  useGetAllOrdersQuery,
+  useUpdateOrderStatusMutation,
+  useDeleteOrderMutation,
+} from '@/redux/features/order/orderApi';
+import { getApiErrorMessage } from '@/redux/features/product/productApi';
 import {
   ShoppingBag,
   Plus,
@@ -33,7 +38,22 @@ import {
 const PAGE_SIZE = 10;
 
 export default function OrdersPage() {
-  const { updateOrderStatus, updatePaymentStatus, deleteOrder } = useAdmin();
+  const { showToast } = useAdmin();
+  const [updateStatus] = useUpdateOrderStatusMutation();
+  const [deleteOrder] = useDeleteOrderMutation();
+
+  const changeStatus = async (
+    order: Order,
+    changes: { status?: OrderStatus; paymentStatus?: PaymentStatus }
+  ) => {
+    if (!order.id) return;
+    try {
+      await updateStatus({ id: order.id, ...changes }).unwrap();
+      showToast(`Order #${order.orderNumber} updated`, 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not update order status.'), 'error');
+    }
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -279,7 +299,7 @@ export default function OrdersPage() {
                         <select
                           value={order.paymentStatus}
                           onChange={(e) =>
-                            updatePaymentStatus(order.orderNumber, e.target.value as PaymentStatus)
+                            changeStatus(order, { paymentStatus: e.target.value as PaymentStatus })
                           }
                           className={`text-[11px] font-bold px-2 py-1 rounded-lg border bg-slate-950 focus:outline-none cursor-pointer ${
                             order.paymentStatus === 'Paid'
@@ -300,7 +320,7 @@ export default function OrdersPage() {
                         <select
                           value={order.status}
                           onChange={(e) =>
-                            updateOrderStatus(order.orderNumber, e.target.value as OrderStatus)
+                            changeStatus(order, { status: e.target.value as OrderStatus })
                           }
                           className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-slate-950 focus:outline-none cursor-pointer ${
                             order.status === 'Pending Confirmation'
@@ -411,8 +431,17 @@ export default function OrdersPage() {
       <DeleteConfirmModal
         isOpen={Boolean(orderToDelete)}
         onClose={() => setOrderToDelete(null)}
-        onConfirm={() => {
-          if (orderToDelete) deleteOrder(orderToDelete.orderNumber);
+        onConfirm={async () => {
+          if (!orderToDelete?.id) return;
+          try {
+            await deleteOrder(orderToDelete.id).unwrap();
+            showToast(`Order #${orderToDelete.orderNumber} deleted.`, 'success');
+            // Step back if that was the only order on the last page
+            if (orders.length === 1 && page > 1) setPage(page - 1);
+          } catch (err) {
+            showToast(getApiErrorMessage(err, 'Could not delete order.'), 'error');
+            throw err;
+          }
         }}
         title="Delete Order"
         message="Are you sure you want to remove this order from your records?"

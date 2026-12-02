@@ -5,7 +5,13 @@ import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import { formatBDDateTime } from '@/lib/time';
 import { useAdmin } from '@/context/AdminContext';
 import {
+  useGetOrderDetailsQuery,
+  useUpdateOrderStatusMutation,
+} from '@/redux/features/order/orderApi';
+import { getApiErrorMessage } from '@/redux/features/product/productApi';
+import {
   X,
+  Loader2,
   ShoppingBag,
   User,
   Phone,
@@ -25,12 +31,31 @@ interface OrderDetailsModalProps {
 }
 
 export default function OrderDetailsModal({
-  order,
+  order: listOrder,
   onClose,
 }: OrderDetailsModalProps) {
-  const { updateOrderStatus, updatePaymentStatus, showToast } = useAdmin();
+  const { showToast } = useAdmin();
+  const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
+
+  // Fetch the latest copy from the server; show the table row's data until it arrives
+  const orderId = listOrder?.id;
+  const { data: details, isFetching } = useGetOrderDetailsQuery(orderId ?? '', {
+    skip: !orderId,
+    refetchOnMountOrArgChange: true,
+  });
+  const order = details && details.id === orderId ? details : listOrder;
 
   if (!order) return null;
+
+  const changeStatus = async (changes: { status?: OrderStatus; paymentStatus?: PaymentStatus }) => {
+    if (!order.id) return;
+    try {
+      await updateStatus({ id: order.id, ...changes }).unwrap();
+      showToast(`Order #${order.orderNumber} updated`, 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not update order status.'), 'error');
+    }
+  };
 
   const statuses: OrderStatus[] = [
     'Pending Confirmation',
@@ -67,7 +92,10 @@ export default function OrderDetailsModal({
                 {formatBDDateTime(order.createdAt)} <span className="text-slate-500">(GMT+6)</span>
               </span>
             </div>
-            <h2 className="text-lg font-black text-white mt-1">Order Details & Tracking</h2>
+            <h2 className="text-lg font-black text-white mt-1 flex items-center gap-2">
+              Order Details & Tracking
+              {isFetching && <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />}
+            </h2>
           </div>
           <button
             onClick={onClose}
@@ -88,8 +116,9 @@ export default function OrderDetailsModal({
               </label>
               <select
                 value={order.status}
-                onChange={(e) => updateOrderStatus(order.orderNumber, e.target.value as OrderStatus)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500 cursor-pointer"
+                onChange={(e) => changeStatus({ status: e.target.value as OrderStatus })}
+                disabled={isUpdating}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500 cursor-pointer disabled:opacity-60"
               >
                 {statuses.map((st) => (
                   <option key={st} value={st}>
@@ -106,8 +135,9 @@ export default function OrderDetailsModal({
               </label>
               <select
                 value={order.paymentStatus}
-                onChange={(e) => updatePaymentStatus(order.orderNumber, e.target.value as PaymentStatus)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500 cursor-pointer"
+                onChange={(e) => changeStatus({ paymentStatus: e.target.value as PaymentStatus })}
+                disabled={isUpdating}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500 cursor-pointer disabled:opacity-60"
               >
                 {paymentStatuses.map((pst) => (
                   <option key={pst} value={pst}>

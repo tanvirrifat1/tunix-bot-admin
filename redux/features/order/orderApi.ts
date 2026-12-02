@@ -96,8 +96,80 @@ export function toOrder(o: ApiOrder): Order {
   };
 }
 
+/** Body for POST /order/create — prices and totals are calculated by the server */
+export interface CreateOrderPayload {
+  customer: {
+    fullName: string;
+    phone: string;
+    deliveryAddress: string;
+    email?: string;
+    orderNotes?: string;
+  };
+  items: { product: string; quantity: number }[];
+  paymentMethod: string;
+  shippingFee: number;
+}
+
 export const orderApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getOrderDetails: builder.query<Order, string>({
+      query: (id) => `/order/get-details/${id}`,
+      transformResponse: (res: ApiResponse<ApiOrder>) => toOrder(res.data),
+      providesTags: (_res, _err, id) => [{ type: 'Order', id }],
+    }),
+    /** PATCH /order/update-status/:id — send either or both fields */
+    updateOrderStatus: builder.mutation<
+      Order,
+      { id: string; status?: OrderStatus; paymentStatus?: PaymentStatus }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/order/update-status/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (res: ApiResponse<ApiOrder>) => toOrder(res.data),
+      // Optimistically patch every cached list page and the details entry; roll back on error
+      async onQueryStarted({ id, ...changes }, { dispatch, getState, queryFulfilled }) {
+        const patches = [
+          dispatch(
+            orderApi.util.updateQueryData('getOrderDetails', id, (draft) => {
+              Object.assign(draft, changes);
+            })
+          ),
+          ...orderApi.util
+            .selectInvalidatedBy(getState(), ['Order'])
+            .filter((entry) => entry.endpointName === 'getAllOrders')
+            .map((entry) =>
+              dispatch(
+                orderApi.util.updateQueryData(
+                  'getAllOrders',
+                  entry.originalArgs as OrderListArgs | void,
+                  (draft) => {
+                    const order = draft.orders.find((o) => o.id === id);
+                    if (order) Object.assign(order, changes);
+                  }
+                )
+              )
+            ),
+        ];
+        try {
+          await queryFulfilled;
+        } catch {
+          patches.forEach((p) => p.undo());
+        }
+      },
+      invalidatesTags: (_res, _err, { id }) => ['Order', { type: 'Order', id }],
+    }),
+    deleteOrder: builder.mutation<void, string>({
+      query: (id) => ({ url: `/order/delete/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_res, _err, id) => ['Order', { type: 'Order', id }],
+    }),
+    createOrder: builder.mutation<Order, CreateOrderPayload>({
+      query: (body) => ({ url: '/order/create', method: 'POST', body }),
+      transformResponse: (res: ApiResponse<ApiOrder>) => toOrder(res.data),
+      // A new order also creates a notification
+      invalidatesTags: ['Order', 'Notification'],
+    }),
     getAllOrders: builder.query<OrderList, OrderListArgs | void>({
       query: (args) => {
         const { page = 1, limit = 10, searchTerm, status } = args ?? {};
@@ -120,4 +192,10 @@ export const orderApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetAllOrdersQuery } = orderApi;
+export const {
+  useGetAllOrdersQuery,
+  useGetOrderDetailsQuery,
+  useCreateOrderMutation,
+  useUpdateOrderStatusMutation,
+  useDeleteOrderMutation,
+} = orderApi;

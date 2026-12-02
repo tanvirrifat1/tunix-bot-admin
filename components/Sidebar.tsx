@@ -20,6 +20,10 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { useAuth } from '@/context/AuthContext';
+import {
+  NOTIFICATION_POLL_MS,
+  useGetUnreadNotificationCountQuery,
+} from '@/redux/features/notification/notificationApi';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -28,7 +32,11 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname();
-  const { kpiStats, unreadNotificationCount } = useAdmin();
+  const { kpiStats } = useAdmin();
+  // Shares one cached, polled request with the header bell badge
+  const { data: unreadNotificationCount = 0 } = useGetUnreadNotificationCountQuery(undefined, {
+    pollingInterval: NOTIFICATION_POLL_MS,
+  });
   const { logout } = useAuth();
 
   const navItems = [

@@ -14,8 +14,17 @@ import {
   ShieldCheck,
   CheckCircle,
   LogOut,
+  Loader2,
+  CheckCheck,
 } from 'lucide-react';
-import { useAdmin } from '@/context/AdminContext';
+import {
+  LATEST_NOTIFICATIONS_ARGS,
+  NOTIFICATION_POLL_MS,
+  useGetAllNotificationsQuery,
+  useGetUnreadNotificationCountQuery,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+} from '@/redux/features/notification/notificationApi';
 import { useAuth } from '@/context/AuthContext';
 import { timeAgo } from '@/lib/timeAgo';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -31,12 +40,24 @@ export default function Header({
   onOpenNewOrder,
   onOpenNewProduct,
 }: HeaderProps) {
-  const { notifications, unreadNotificationCount, markNotificationRead } = useAdmin();
   const { user, logout } = useAuth();
   const router = useRouter();
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const latestNotifications = notifications.slice(0, 5);
+  // Badge polls the cheap count endpoint; the list is fetched only while the dropdown is open
+  const { data: unreadNotificationCount = 0 } = useGetUnreadNotificationCountQuery(undefined, {
+    pollingInterval: NOTIFICATION_POLL_MS,
+  });
+  const [markAllNotificationsRead, { isLoading: isMarkingAll }] =
+    useMarkAllNotificationsReadMutation();
+  const [markNotificationRead] = useMarkNotificationReadMutation();
+  const { data: notificationData, isFetching: isFetchingNotifications } =
+    useGetAllNotificationsQuery(LATEST_NOTIFICATIONS_ARGS, {
+      skip: !showNotifications,
+      refetchOnMountOrArgChange: true,
+    });
+
+  const latestNotifications = notificationData?.notifications ?? [];
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 flex items-center justify-between gap-4">
@@ -106,13 +127,31 @@ export default function Header({
               <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />
               <div className="absolute right-0 mt-2 w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
-                  <span className="text-sm font-bold text-white">Notifications</span>
-                  <span className="text-[11px] text-cyan-400 font-semibold bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded-full">
-                    {unreadNotificationCount} Unread
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white">Notifications</span>
+                    <span className="text-[11px] text-cyan-400 font-semibold bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded-full">
+                      {unreadNotificationCount} Unread
+                    </span>
+                  </div>
+                  {unreadNotificationCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => markAllNotificationsRead()}
+                      disabled={isMarkingAll}
+                      className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Mark all as read"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Read all
+                    </button>
+                  )}
                 </div>
 
-                {latestNotifications.length === 0 ? (
+                {!notificationData && isFetchingNotifications ? (
+                  <div className="py-6 flex justify-center">
+                    <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                  </div>
+                ) : latestNotifications.length === 0 ? (
                   <div className="py-6 text-center text-xs text-slate-500">
                     <CheckCircle className="w-6 h-6 mx-auto mb-2 text-emerald-400/60" />
                     No notifications yet
@@ -120,13 +159,13 @@ export default function Header({
                 ) : (
                   <div className="space-y-2 max-h-72 overflow-y-auto">
                     {latestNotifications.map((n) => {
-                      const Icon = n.type === 'order' ? ShoppingBag : Mail;
+                      const Icon = n.kind === 'order' ? ShoppingBag : n.kind === 'message' ? Mail : Bell;
                       return (
                         <button
                           key={n.id}
                           type="button"
                           onClick={() => {
-                            markNotificationRead(n.id);
+                            if (!n.isRead) markNotificationRead(n.id);
                             setShowNotifications(false);
                             router.push(n.href);
                           }}
@@ -138,17 +177,12 @@ export default function Header({
                         >
                           <Icon
                             className={`w-4 h-4 mt-0.5 shrink-0 ${
-                              n.type === 'order' ? 'text-cyan-400' : 'text-amber-400'
+                              n.kind === 'order' ? 'text-cyan-400' : 'text-amber-400'
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2 font-semibold text-slate-200">
-                              <span className="truncate">{n.title}</span>
-                              {n.amount !== undefined && (
-                                <span className="text-emerald-400 shrink-0">৳{n.amount}</span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5 truncate">{n.description}</p>
+                            <div className="font-semibold text-slate-200 truncate">{n.title}</div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{n.message}</p>
                             <p className="text-[10px] text-slate-500 mt-0.5">{timeAgo(n.createdAt)}</p>
                           </div>
                           {!n.isRead && <span className="w-2 h-2 mt-1 shrink-0 rounded-full bg-cyan-400" />}
